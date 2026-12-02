@@ -351,6 +351,7 @@ function markDone(id,note,nextDays){
 function find(id){ for(var i=0;i<state.clients.length;i++) if(state.clients[i].id===id) return state.clients[i]; return null; }
 function renderClients(){
   var el=document.getElementById('client-list');
+  document.getElementById('btn-template').textContent= state.clients.length? '下載 CSV 範本（含我的名單）' : '下載 CSV 範本';
   if(!state.clients.length){ el.innerHTML='<div class="card empty">還沒有客戶</div>'; return; }
   el.innerHTML=state.clients.slice().sort(function(a,b){return a.company.localeCompare(b.company,'zh-Hant');}).map(function(c){
     return '<div class="card"><h3>'+esc(c.company)+(c.contact?'｜'+esc(c.contact):'')+'</h3>'+
@@ -437,7 +438,17 @@ function showPaste(){
     '<textarea id="csv-in" style="min-height:140px" placeholder="公司,聯絡人,電話,最後聯絡日,下次跟進日,備註"></textarea>'+
     '<div class="row" style="margin-top:8px"><button class="primary" data-csv="import">匯入</button><button data-csv="close">取消</button></div>');
 }
+// 開頭是 = + - @ 的內容，Excel 會當成公式執行：匯出時前面加 '，匯入時拿掉
+function csvCell(f){
+  f=String(f||''); if(/^[=+\-@\t\r]/.test(f)) f="'"+f;
+  return /[",\n\r]/.test(f)? '"'+f.replace(/"/g,'""')+'"' : f;
+}
+function clientsCSV(){
+  return [COLS.map(function(p){return p[1];}).join(',')].concat(state.clients.map(function(c){ return COLS.map(function(p){return csvCell(c[p[0]]);}).join(','); })).join('\r\n')+'\r\n';
+}
+// 有客戶：範本就是現有名單（改完匯回來會更新）；沒客戶：給一列示範
 function downloadTemplate(){
+  if(state.clients.length){ saveFile('客戶名單_可編輯.csv',clientsCSV()); return; }
   var lines=[COLS.map(function(p){return p[1];}).join(','),
     TEMPLATE_PREFIX+'大明企業社,王經理,0912-345-678,2026-11-20,2026-12-10,上次詢問報價（這列是示範，匯入時會自動略過）'];
   saveFile('客戶匯入範本.csv',lines.join('\r\n')+'\r\n');
@@ -452,23 +463,42 @@ function importCSV(text){
   var head=rows[0].map(function(h){return h.replace(/\s|\*|﻿/g,'');});
   var idx={}; COLS.forEach(function(p){ idx[p[0]]=-1; ALIAS[p[0]].some(function(n){ var i=head.indexOf(n); if(i>=0) idx[p[0]]=i; return i>=0; }); });
   if(idx.company<0){ alert('匯入不了：第一列找不到「公司」（或「姓名」「客戶名稱」）欄。\n請按「下載 CSV 範本」照範本填。'); return false; }
-  var added=0, skipped=0, names={};
-  state.clients.forEach(function(c){ names[c.company]=1; });
+  var added=0, skipped=0, updates=[], used={}, fresh={};
   rows.slice(1).forEach(function(r){
-    var get=function(k){ return idx[k]>=0? (r[idx[k]]||'').trim() : ''; };
+    var get=function(k){ return idx[k]>=0? (r[idx[k]]||'').trim().replace(/^'(?=[=+\-@])/,'') : ''; };
     var company=get('company'); if(!company || company.indexOf(TEMPLATE_PREFIX)===0) return;
-    if(names[company]){ skipped++; return; }
-    state.clients.push({id:uid(),company:company,contact:get('contact'),phone:fixPhone(get('phone')),last:normDate(get('last')),next:normDate(get('next')),note:get('note')});
-    names[company]=1; added++;
+    var data={company:company,contact:get('contact'),phone:fixPhone(get('phone')),last:normDate(get('last')),next:normDate(get('next')),note:get('note')};
+    var same=state.clients.filter(function(c){ return c.company===company; });
+    if(!same.length){
+      if(fresh[company]){ skipped++; return; }
+      fresh[company]=1; data.id=uid(); state.clients.push(data); added++; return;
+    }
+    // 同名有好幾位時，再用聯絡人分辨
+    if(same.length>1) same=same.filter(function(c){ return (c.contact||'')===data.contact; });
+    var old=same[0];
+    if(!old || used[old.id] || fresh[company]){ skipped++; return; }
+    used[old.id]=1;
+    // 空白格不蓋掉原本資料；Excel 吃掉電話開頭 0 不算修改
+    var diff={}, changed=false;
+    COLS.forEach(function(p){
+      var k=p[0], v=data[k], o=String(old[k]||'').trim();
+      if(!v || v===o.replace(/\r\n/g,'\n')) return;
+      if(k==='phone' && v.replace(/\D/g,'').replace(/^0+/,'')===o.replace(/\D/g,'').replace(/^0+/,'')) return;
+      if((k==='last'||k==='next') && v===normDate(o)) return;
+      diff[k]=v; changed=true;
+    });
+    if(changed) updates.push({c:old,diff:diff});
   });
+  var updated=0;
+  if(updates.length && confirm('有 '+updates.length+' 位原本就在名單裡，檔案裡的資料不一樣。\n要用檔案的資料更新嗎？\n（按「取消」＝保留原本的，只新增沒有的客戶）')){
+    updates.forEach(function(u){ for(var k in u.diff) u.c[k]=u.diff[k]; updated++; });
+  }
   if(added) track('import_csv',added);
-  save(); renderAll(); toast('匯入 '+added+' 位'+(skipped?'，'+skipped+' 位名稱重複已略過':''));
+  save(); renderAll(); toast('新增 '+added+' 位，更新 '+updated+' 位'+(skipped?'，'+skipped+' 列名稱重複已略過':''));
   return true;
 }
 function exportCSV(){
-  var escf=function(f){ f=String(f||''); return /[",\n\r]/.test(f)? '"'+f.replace(/"/g,'""')+'"' : f; };
-  var lines=[COLS.map(function(p){return p[1];}).join(',')].concat(state.clients.map(function(c){ return COLS.map(function(p){return escf(c[p[0]]);}).join(','); }));
-  saveFile('客戶備份_'+todayStr()+'.csv',lines.join('\r\n'));
+  saveFile('客戶備份_'+todayStr()+'.csv',clientsCSV());
 }
 
 // ---------- 範例資料（全為虛構） ----------
