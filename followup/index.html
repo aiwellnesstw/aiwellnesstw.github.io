@@ -95,6 +95,7 @@ textarea{min-height:60px}
       <button id="btn-export">匯出備份</button>
       <button id="btn-paste">貼上匯入</button>
       <label class="btn" style="margin:0;color:var(--ink)"><span id="lbl-img">📷 從截圖新增</span><input type="file" id="file-img" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="hidden"></label>
+      <label class="btn" style="margin:0;color:var(--ink)">📊 拍表格匯入<input type="file" id="file-table" accept="image/jpeg,image/png,image/webp" multiple class="hidden"></label>
     </div>
     <div class="sub hidden" id="txt-hint" style="margin-top:6px">（內測）最準的方法：在 LINE 客戶聊天室右上角選單 → 其他設定 → 傳送聊天記錄 → 存到手機，再按上面按鈕選那個 .txt 檔。</div>
     <div class="sub" style="margin-top:6px">匯入客戶：先「下載 CSV 範本」→ 用 Excel 打開、照欄位填（只有「公司」必填，個人客戶就填姓名）→ 存檔格式保持 CSV → 按「匯入 CSV」。</div>
@@ -676,6 +677,69 @@ function handleImagesAI(files){
     ocrStatus('<h3>AI 讀圖失敗</h3><p class="sub">'+esc(msg)+'</p><button data-ocr-close="1">關閉</button>');
   });
 }
+// ---------- 拍表格匯入（Excel 畫面照片 → 客戶欄位，需要 AI） ----------
+var tableRows=[];
+function handleTablePhotos(files){
+  if(!files.length) return;
+  var s=state.settings;
+  if(!(s.aiUrl&&s.aiCode)){
+    ocrStatus('<h3>拍表格匯入需要開 AI</h3><p class="sub">到「設定 → AI 看圖」填網址和使用碼就能用。<br>現在也可以：在 Excel 把表格選起來複製 → 按「貼上匯入」，免 AI、也比拍照準。</p><button data-ocr-close="1">知道了</button>');
+    return;
+  }
+  if(files.length>5){ toast('一次最多 5 張'); return; }
+  if(!askConsent()) return;
+  ocrStatus('<h3>AI 讀表格中…</h3><p class="sub">大約 10～40 秒，請不要關掉頁面。</p>');
+  Promise.all(files.map(shrinkImage)).then(function(images){
+    return fetch(s.aiUrl+'/extract',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({code:s.aiCode,mode:'table',images:images})});
+  }).then(function(res){
+    return res.json().catch(function(){return {};}).then(function(j){
+      if(!res.ok) throw new Error(j.error||('AI 服務回應錯誤（'+res.status+'）'));
+      if(!Array.isArray(j.rows)) throw new Error('AI 服務是舊版，還不支援讀表格');
+      return j;
+    });
+  }).then(function(j){
+    tableRows=j.rows.map(function(r){
+      return {on:true,company:r.company||'',contact:r.contact||'',phone:fixPhone(r.phone||''),last:r.last||'',next:r.next||'',note:r.note||'',uncertain:!!r.uncertain};
+    });
+    renderTable(j.truncated);
+  }).catch(function(err){
+    var msg=(err&&err.message)||String(err);
+    if(/Failed to fetch|NetworkError|Load failed/i.test(msg)) msg='連不上 AI 服務，請確認網址和網路';
+    ocrStatus('<h3>讀表格失敗</h3><p class="sub">'+esc(msg)+'</p><button data-ocr-close="1">關閉</button>');
+  });
+}
+function renderTable(truncated){
+  var names={}; state.clients.forEach(function(c){ names[c.company]=1; });
+  var html='<h3>讀到 '+tableRows.length+' 列：請對照原表再加入</h3><p class="sub">照片讀表格可能認錯字或數字，電話和日期請看一眼。打勾的才會加入。</p>';
+  if(truncated) html+='<p class="sub" style="color:var(--warn)">一次最多 100 列，後面的請分批拍。</p>';
+  if(!tableRows.length) html+='<div class="empty">照片裡沒有讀到客戶表格，換一張清楚一點的試試。</div>';
+  tableRows.forEach(function(r,i){
+    var dup=names[r.company]; if(dup) r.on=false;
+    var f=function(label,key,type){ return '<label>'+label+'<input '+(type?'type="'+type+'" ':'')+'data-tb-f="'+key+'" data-i="'+i+'" value="'+esc(r[key])+'"></label>'; };
+    html+='<div class="card" style="margin:8px 0"><label style="margin:0;color:var(--ink)"><input type="checkbox" data-tb-on="'+i+'" '+(r.on?'checked':'')+' style="width:auto"> 加入'+(dup?'<span class="tag">已經有了</span>':'')+(r.uncertain?'<span class="tag">有看不清楚的地方，請對過</span>':'')+'</label>'+
+      '<div class="grid2">'+f('公司／客戶名稱','company')+f('聯絡人','contact')+f('電話','phone')+f('最後聯絡日','last','date')+f('下次跟進日','next','date')+f('備註','note')+'</div></div>';
+  });
+  html+='<div class="row" style="margin-top:10px">'+(tableRows.length?'<button class="primary" data-tb-add="1">加入打勾的客戶</button>':'')+'<button data-ocr-close="1">取消</button></div>';
+  ocrStatus(html);
+}
+function addTableRows(){
+  var added=0, skipped=0, names={};
+  state.clients.forEach(function(c){ names[c.company]=1; });
+  tableRows.forEach(function(r){
+    if(!r.on) return; var name=(r.company||'').trim(); if(!name) return;
+    if(names[name]){ skipped++; return; }
+    state.clients.push({id:uid(),company:name,contact:r.contact.trim(),phone:r.phone.trim(),last:normDate(r.last),next:normDate(r.next),note:r.note.trim()});
+    names[name]=1; added++;
+  });
+  if(added) track('add_shot',added);
+  save(); closeOcr(); renderAll(); toast('已加入 '+added+' 位'+(skipped?'，'+skipped+' 位名稱重複已略過':''));
+}
+document.getElementById('file-table').addEventListener('change',function(e){ var fs=[].slice.call(e.target.files||[]); e.target.value=''; handleTablePhotos(fs); });
+document.addEventListener('change',function(e){ var t=e.target; if(t.hasAttribute('data-tb-on')){ var r=tableRows[+t.getAttribute('data-tb-on')]; if(r) r.on=t.checked; } });
+document.addEventListener('input',function(e){ var t=e.target; if(!t.hasAttribute('data-tb-f')) return; var r=tableRows[+t.getAttribute('data-i')]; if(r) r[t.getAttribute('data-tb-f')]=t.value; });
+document.addEventListener('click',function(e){ var b=e.target.closest('button'); if(b && b.hasAttribute('data-tb-add')) addTableRows(); });
+
 // ---------- LINE 聊天記錄（.txt）匯入 ----------
 function readText(file){
   return new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){res(String(r.result));}; r.onerror=rej; r.readAsText(file,'utf-8'); });
