@@ -92,14 +92,14 @@ textarea{min-height:60px}
       <button class="primary" id="btn-add">＋新增客戶</button>
       <label class="btn" style="margin:0;color:var(--ink)">匯入 CSV<input type="file" id="file-csv" accept=".csv,text/csv" class="hidden"></label>
       <button id="btn-template">下載 CSV 範本</button>
-      <button id="btn-export">匯出備份</button>
+      <button id="btn-export" class="hidden">匯出備份</button>
       <button id="btn-paste">貼上匯入</button>
       <label class="btn" style="margin:0;color:var(--ink)"><span id="lbl-img">📷 從截圖新增</span><input type="file" id="file-img" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="hidden"></label>
       <label class="btn" style="margin:0;color:var(--ink)">📊 拍表格匯入<input type="file" id="file-table" accept="image/jpeg,image/png,image/webp" multiple class="hidden"></label>
     </div>
-    <div class="sub hidden" id="txt-hint" style="margin-top:6px">（內測）最準的方法：在 LINE 客戶聊天室右上角選單 → 其他設定 → 傳送聊天記錄 → 存到手機，再按上面按鈕選那個 .txt 檔。</div>
-    <div class="sub" style="margin-top:6px">匯入客戶：先「下載 CSV 範本」→ 用 Excel 打開、照欄位填（只有「公司」必填，個人客戶就填姓名）→ 存檔格式保持 CSV → 按「匯入 CSV」。</div>
-    <div id="inapp-hint" class="card hidden"><div class="sub">你正在用 <b>LINE 內建瀏覽器</b>：不能下載檔案，客戶資料也只存在這裡。想改用手機瀏覽器：①按「匯出備份」複製內容 ②用手機瀏覽器打開這個網頁 ③按「貼上匯入」。</div><div class="row" style="margin-top:8px"><a class="btn" href="?openExternalBrowser=1" style="text-decoration:none">用手機瀏覽器開啟</a></div></div>
+    <div class="sub hidden" id="txt-hint" style="margin-top:6px">（內測）LINE 聊天室 → 其他設定 → 傳送聊天記錄，再選那個 .txt。</div>
+    <div class="sub" style="margin-top:6px">有 Excel 名單？複製表格，按「貼上匯入」。</div>
+    <div id="inapp-hint" class="card hidden"><div class="sub">要換到手機瀏覽器：先按「匯出備份」複製，開啟後按「貼上匯入」。</div><div class="row" style="margin-top:8px"><a class="btn" href="?openExternalBrowser=1" style="text-decoration:none">用手機瀏覽器開啟</a></div></div>
     <div id="csv-panel" class="card hidden"></div>
     <div class="legend"><span class="date d-over">逾期／今天</span><span class="date d-near">3 天內</span><span class="date d-far">超過 3 天</span></div>
     <div id="ocr-panel" class="card hidden"></div>
@@ -118,23 +118,24 @@ textarea{min-height:60px}
       <div class="row" style="margin-top:12px"><button class="primary" id="btn-save-set">儲存設定</button></div>
     </div>
     <div class="card">
-      <h3>AI 看圖（正式版）</h3>
-      <p class="sub">填了使用碼，「從截圖新增」就會改用 AI 讀圖：LINE 對話也讀得懂，還會整理重點、寫好開場白。沒填就用手機本機辨識（只適合通訊錄）。</p>
+      <h3>AI 看圖</h3>
+      <p class="sub">填網址和使用碼，就能用 AI 讀截圖和表格。</p>
       <label>AI 服務網址<input id="set-ai-url" placeholder="例如：https://followup-helper-api.xxx.workers.dev"></label>
       <label>使用碼<input id="set-ai-code" placeholder="早鳥會收到"></label>
       <div class="row" style="margin-top:12px"><button class="primary" id="btn-save-ai">儲存</button></div>
     </div>
     <div class="card">
       <h3>資料</h3>
-      <p class="sub">客戶資料只存在這台裝置的瀏覽器裡，不會上傳到任何伺服器。換手機、換電腦或清除瀏覽紀錄會不見，記得定期按「客戶 → 匯出備份」。</p>
+      <p class="sub">客戶資料只存在這個瀏覽器，記得定期備份。</p>
       <div class="row">
+        <button id="btn-export-set">匯出備份</button>
         <button id="btn-sample">載入範例客戶</button>
         <button class="danger" id="btn-clear">清空全部資料</button>
       </div>
     </div>
   </section>
 
-  <p class="note">試用版的開場白是依「多久沒聯絡、上次聊什麼、最近節日」用範本組出來的；送出前請自己看過、改成你的口氣。小幫手不會自動發訊息給客戶。<br>為了改進小幫手，會匿名統計功能的使用次數（例如「今天複製了幾次開場白」），不含任何客戶名字、電話或內容。</p>
+  <p class="note">開場白請看過再送，小幫手不會自動發訊息。僅匿名統計功能使用次數，不含客戶資料。</p>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -427,12 +428,12 @@ function saveFile(name,text){
 function csvPanel(html){ var p=document.getElementById('csv-panel'); p.innerHTML=html; p.classList.remove('hidden'); p.scrollIntoView({block:'nearest'}); }
 function closeCsvPanel(){ var p=document.getElementById('csv-panel'); p.classList.add('hidden'); p.innerHTML=''; }
 function showCsvOut(name,text){
-  csvPanel('<h3>'+esc(name.replace(/\.csv$/,''))+'</h3><p class="sub">這個瀏覽器不能下載檔案。按「複製全部」，再貼到記事本、LINE 的 Keep 筆記或 Google 試算表存起來。</p>'+
+  csvPanel('<h3>'+esc(name.replace(/\.csv$/,''))+'</h3><p class="sub">按「複製全部」，貼到記事本或 Keep 筆記存起來。</p>'+
     '<textarea id="csv-out" readonly style="min-height:140px">'+esc(text)+'</textarea>'+
     '<div class="row" style="margin-top:8px"><button class="primary" data-csv="copy">複製全部</button><button data-csv="close">關閉</button></div>');
 }
 function showPaste(){
-  csvPanel('<h3>貼上匯入</h3><p class="sub">把之前複製的備份整段貼進來；也可以在 Excel 把表格選起來複製，直接貼上。第一行要有欄位名稱（至少要有「公司」或「姓名」），日期要含年份（例如 2026/12/10）。名稱重複的客戶會略過。</p>'+
+  csvPanel('<h3>貼上匯入</h3><p class="sub">貼上備份或 Excel 表格。第一行要有「公司」或「姓名」，日期要寫年份。</p>'+
     '<textarea id="csv-in" style="min-height:140px" placeholder="公司,聯絡人,電話,最後聯絡日,下次跟進日,備註"></textarea>'+
     '<div class="row" style="margin-top:8px"><button class="primary" data-csv="import">匯入</button><button data-csv="close">取消</button></div>');
 }
@@ -540,6 +541,7 @@ document.addEventListener('click',function(e){
   else if(b.id==='f-save') saveForm();
   else if(b.id==='f-cancel') closeForm();
   else if(b.id==='btn-export'){ exportCSV(); track('export'); }
+  else if(b.id==='btn-export-set'){ if(IN_APP) switchTab('clients'); exportCSV(); track('export'); }
   else if(b.id==='btn-template') downloadTemplate();
   else if(b.id==='btn-paste') showPaste();
   else if(b.getAttribute('data-csv')==='copy') copy(document.getElementById('csv-out').value,'已複製全部');
@@ -647,7 +649,7 @@ function shrinkImage(file){
 }
 function askConsent(){
   if(state.settings.aiConsent) return true;
-  var ok=confirm('AI 看圖會把截圖傳到 AI 服務（Anthropic）處理，用完不會存在小幫手這邊。\n\n截圖裡如果有身分證、帳號、密碼等敏感資料，請先裁掉。\n\n同意後才會上傳，按「確定」繼續。');
+  var ok=confirm('圖片會傳給 AI（Anthropic）處理，不會存在小幫手。\n有證件、帳號、密碼請先裁掉。\n\n確定上傳？');
   if(ok){ state.settings.aiConsent=true; save(); }
   return ok;
 }
@@ -683,7 +685,7 @@ function handleTablePhotos(files){
   if(!files.length) return;
   var s=state.settings;
   if(!(s.aiUrl&&s.aiCode)){
-    ocrStatus('<h3>拍表格匯入需要開 AI</h3><p class="sub">到「設定 → AI 看圖」填網址和使用碼就能用。<br>現在也可以：在 Excel 把表格選起來複製 → 按「貼上匯入」，免 AI、也比拍照準。</p><button data-ocr-close="1">知道了</button>');
+    ocrStatus('<h3>要先開 AI</h3><p class="sub">到「設定」開啟。也可以複製 Excel 表格，用「貼上匯入」。</p><button data-ocr-close="1">知道了</button>');
     return;
   }
   if(files.length>5){ toast('一次最多 5 張'); return; }
@@ -711,7 +713,7 @@ function handleTablePhotos(files){
 }
 function renderTable(truncated){
   var names={}; state.clients.forEach(function(c){ names[c.company]=1; });
-  var html='<h3>讀到 '+tableRows.length+' 列：請對照原表再加入</h3><p class="sub">照片讀表格可能認錯字或數字，電話和日期請看一眼。打勾的才會加入。</p>';
+  var html='<h3>讀到 '+tableRows.length+' 列：請對照原表再加入</h3><p class="sub">請核對電話和日期，打勾的才會加入。</p>';
   if(truncated) html+='<p class="sub" style="color:var(--warn)">一次最多 100 列，後面的請分批拍。</p>';
   if(!tableRows.length) html+='<div class="empty">照片裡沒有讀到客戶表格，換一張清楚一點的試試。</div>';
   tableRows.forEach(function(r,i){
@@ -798,7 +800,7 @@ function handleImages(files){
   if(okImg.length<files.length) toast('只支援 JPG、PNG、WebP、GIF 圖片，其他格式已略過');
   files=okImg; if(!files.length) return;
   if(state.settings.aiUrl && state.settings.aiCode){ handleImagesAI(files); return; }
-  ocrStatus('<h3>辨識中…</h3><p class="sub" id="ocr-prog">第一次使用要下載辨識工具（約十幾 MB），請稍等。圖片只在你的裝置上辨識，不會上傳。</p>');
+  ocrStatus('<h3>辨識中…</h3><p class="sub" id="ocr-prog">第一次要下載工具，請稍等。圖片不會上傳。</p>');
   var all={rows:[],text:''};
   loadTesseract().then(function(){
     return Tesseract.createWorker('chi_tra+eng',1,{logger:function(m){
@@ -820,9 +822,9 @@ function renderOcr(text){
   var names={}; state.clients.forEach(function(c){ names[c.company]=1; if(c.phone) names[normPhone(c.phone)]=1; });
   var fromTxt=ocrRows.length && ocrRows.every(function(r){return r.fromTxt;});
   var html= fromTxt? '<h3>讀取結果：請檢查後再加入</h3><p class="sub">打勾的才會加入。'+(ocrRows.some(function(r){return r.ai;})?'重點和開場白是 AI 整理的，送出前請自己看過。':'')+'</p>'
-    : '<h3>辨識結果：請檢查後再加入</h3><p class="sub">辨識不一定準，名字、電話請對過一次。打勾的才會加入。</p>';
-  if(ocrRows.some(function(r){return r.chat;})) html+='<p class="sub" style="color:var(--warn)">LINE 對話截圖（尤其有背景圖的）試用版只能抓到一部分字，名字常會錯一個字，請一定要對過；備註建議自己用一句話改寫。</p>';
-  if(!ocrRows.length) html+='<div class="empty">沒有找到名字或電話，可以看下面的辨識文字，手動新增。</div>';
+    : '<h3>辨識結果：請檢查後再加入</h3><p class="sub">請核對名字和電話，打勾的才會加入。</p>';
+  if(ocrRows.some(function(r){return r.chat;})) html+='<p class="sub" style="color:var(--warn)">對話截圖容易認錯字，請務必核對。</p>';
+  if(!ocrRows.length) html+='<div class="empty">沒找到名字或電話，請手動新增。</div>';
   ocrRows.forEach(function(r,i){
     var dup= names[r.company] || (r.phone && names[r.phone]);
     html+='<div class="card" style="margin:8px 0"><label style="margin:0;color:var(--ink)"><input type="checkbox" data-ocr-on="'+i+'" '+(r.on&&!dup?'checked':'')+' style="width:auto"> 加入'+(dup?'<span class="tag">已經有了</span>':'')+(r.uncertain?'<span class="tag">名字有不確定的字，請對過</span>':'')+'</label>'+
@@ -858,6 +860,7 @@ if(BETA_TXT){
   document.getElementById('txt-hint').classList.remove('hidden');
 }
 if(/\bLine\//i.test(navigator.userAgent)) document.getElementById('inapp-hint').classList.remove('hidden');
+if(IN_APP){ document.getElementById('btn-export').classList.remove('hidden'); document.getElementById('btn-export-set').classList.add('hidden'); }
 track('open');
 document.addEventListener('change',function(e){
   var t=e.target, i;
