@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>業務跟進小幫手</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="今天該聯絡誰、該跟他說什麼，打開就告訴你。">
+<style>
+:root{
+  --bg:#f6f5f2; --card:#ffffff; --ink:#1f2328; --muted:#6a6f76; --line:#e3e1dc;
+  --accent:#0f7b5f; --accent-ink:#ffffff; --warn:#b4471b; --warn-bg:#fbeee7;
+  --soft:#eef6f2; --shadow:0 1px 2px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16181b; --card:#1f2226; --ink:#e8e9ea; --muted:#9aa0a6; --line:#33373c;
+    --accent:#3fbf95; --accent-ink:#0b1a14; --warn:#f08a5d; --warn-bg:#3a2820;
+    --soft:#1d2b26; --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16181b; --card:#1f2226; --ink:#e8e9ea; --muted:#9aa0a6; --line:#33373c;
+  --accent:#3fbf95; --accent-ink:#0b1a14; --warn:#f08a5d; --warn-bg:#3a2820;
+  --soft:#1d2b26; --shadow:none;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;line-height:1.6;font-size:16px}
+.wrap{max-width:760px;margin:0 auto;padding:16px 16px 80px}
+header h1{font-size:22px;margin:8px 0 2px}
+header p{margin:0;color:var(--muted);font-size:14px}
+.badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--accent);margin-left:6px;vertical-align:middle}
+nav{display:flex;gap:6px;margin:16px 0;border-bottom:1px solid var(--line)}
+nav button{flex:1;background:none;border:none;border-bottom:3px solid transparent;padding:10px 4px;font-size:16px;color:var(--muted);cursor:pointer;font-family:inherit}
+nav button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;box-shadow:var(--shadow)}
+.card h3{margin:0;font-size:17px}
+.sub{color:var(--muted);font-size:14px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;margin-left:6px;background:var(--warn-bg);color:var(--warn);vertical-align:middle}
+.tag.ok{background:var(--soft);color:var(--accent)}
+.opener{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;margin-top:8px}
+.opener span{flex:1;font-size:15px;word-break:break-word}
+button,.btn{font-family:inherit;font-size:14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;cursor:pointer;white-space:nowrap}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.danger{color:var(--warn)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.section-title{font-size:15px;font-weight:700;margin:20px 0 4px}
+label{display:block;font-size:14px;color:var(--muted);margin-top:10px}
+input,textarea,select{width:100%;font-family:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+textarea{min-height:60px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media (max-width:520px){.grid2{grid-template-columns:1fr}}
+.empty{text-align:center;color:var(--muted);padding:28px 8px}
+.done-box{margin-top:10px;padding:10px;background:var(--soft);border-radius:8px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.note{font-size:13px;color:var(--muted);margin-top:24px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>業務跟進小幫手 <span class="badge">試用版</span></h1>
+    <p>今天該聯絡誰、該跟他說什麼，打開就告訴你。</p>
+  </header>
+
+  <nav>
+    <button data-tab="today" class="on">今天</button>
+    <button data-tab="clients">客戶</button>
+    <button data-tab="settings">設定</button>
+  </nav>
+
+  <section id="tab-today"></section>
+
+  <section id="tab-clients" class="hidden">
+    <div class="row">
+      <button class="primary" id="btn-add">＋新增客戶</button>
+      <label class="btn" style="margin:0;color:var(--ink)">匯入 CSV<input type="file" id="file-csv" accept=".csv,text/csv" class="hidden"></label>
+      <button id="btn-export">匯出備份</button>
+      <label class="btn" style="margin:0;color:var(--ink)"><span id="lbl-img">📷 從截圖新增</span><input type="file" id="file-img" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="hidden"></label>
+    </div>
+    <div class="sub hidden" id="txt-hint" style="margin-top:6px">（內測）最準的方法：在 LINE 客戶聊天室右上角選單 → 其他設定 → 傳送聊天記錄 → 存到手機，再按上面按鈕選那個 .txt 檔。</div>
+    <div>
+    </div>
+    <div id="ocr-panel" class="card hidden"></div>
+    <div id="client-form" class="card hidden"></div>
+    <div id="client-list"></div>
+  </section>
+
+  <section id="tab-settings" class="hidden">
+    <div class="card">
+      <label>你的名字（開場白自我介紹會用到）<input id="set-name" placeholder="例如：阿仲"></label>
+      <label>你做哪一行<input id="set-industry" placeholder="例如：企業貸款、保險、房仲"></label>
+      <div class="grid2">
+        <label>多久沒聯絡算「該關心了」（天）<input id="set-stale" type="number" min="1" max="365"></label>
+        <label>聯絡完預設幾天後再提醒（天）<input id="set-next" type="number" min="1" max="365"></label>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="primary" id="btn-save-set">儲存設定</button></div>
+    </div>
+    <div class="card">
+      <h3>AI 看圖（正式版）</h3>
+      <p class="sub">填了使用碼，「從截圖新增」就會改用 AI 讀圖：LINE 對話也讀得懂，還會整理重點、寫好開場白。沒填就用手機本機辨識（只適合通訊錄）。</p>
+      <label>AI 服務網址<input id="set-ai-url" placeholder="例如：https://followup-helper-api.xxx.workers.dev"></label>
+      <label>使用碼<input id="set-ai-code" placeholder="早鳥會收到"></label>
+      <div class="row" style="margin-top:12px"><button class="primary" id="btn-save-ai">儲存</button></div>
+    </div>
+    <div class="card">
+      <h3>資料</h3>
+      <p class="sub">客戶資料只存在這台裝置的瀏覽器裡，不會上傳到任何伺服器。換手機、換電腦或清除瀏覽紀錄會不見，記得定期按「客戶 → 匯出備份」。</p>
+      <div class="row">
+        <button id="btn-sample">載入範例客戶</button>
+        <button class="danger" id="btn-clear">清空全部資料</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="note">試用版的開場白是依「多久沒聯絡、上次聊什麼、最近節日」用範本組出來的；送出前請自己看過、改成你的口氣。小幫手不會自動發訊息給客戶。<br>為了改進小幫手，會匿名統計功能的使用次數（例如「今天複製了幾次開場白」），不含任何客戶名字、電話或內容。</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="line_chat_parser.js"></script>
+<script>
+(function(){
+'use strict';
+var KEY = 'followup_helper_v1';
+var DEFAULT = { settings:{ name:'', industry:'', stale:14, next:14, aiUrl:'', aiCode:'', aiConsent:false }, clients:[] };
+var state = load();
+var currentTab = 'today';
+var editingId = null;
+
+// ---------- 儲存（瀏覽器本機） ----------
+function load(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw){ var s = JSON.parse(raw); if(s && s.clients && s.settings) return s; }
+  }catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT));
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ toast('瀏覽器不允許存資料，關掉頁面會不見'); } }
+
+// ---------- 內測開關：聊天記錄（.txt）匯入只給內測（網址加 ?beta=txt 開、?beta=off 關） ----------
+var BETA_KEY='followup_helper_beta', BETA_TXT=false;
+try{
+  var bp=new URLSearchParams(location.search).get('beta');
+  if(bp==='txt') localStorage.setItem(BETA_KEY,'txt');
+  else if(bp==='off') localStorage.removeItem(BETA_KEY);
+  BETA_TXT = localStorage.getItem(BETA_KEY)==='txt';
+}catch(e){}
+
+// ---------- 匿名使用統計（只送功能名稱與次數，不送任何客戶資料） ----------
+var TRACK_URL = location.hostname==='aiwellnesstw.github.io' ? 'https://followup-helper-api.justinxq110982.workers.dev/track' : ''; // 只有正式網址才送統計
+try{ TRACK_URL = TRACK_URL || localStorage.getItem('followup_helper_track_url') || ''; }catch(e){} // 本機測試用
+var ANON_KEY='followup_helper_anon', trackQueue={}, trackTimer=null;
+function anonId(){
+  try{
+    var id=localStorage.getItem(ANON_KEY);
+    if(!id){ id='w'+Math.random().toString(36).slice(2,12)+Date.now().toString(36).slice(-4); localStorage.setItem(ANON_KEY,id); }
+    return id;
+  }catch(e){ return ''; }
+}
+function track(e,n){
+  if(!TRACK_URL) return;
+  trackQueue[e]=(trackQueue[e]||0)+(n||1);
+  clearTimeout(trackTimer); trackTimer=setTimeout(flushTrack,3000);
+}
+function flushTrack(){
+  var keys=Object.keys(trackQueue); if(!TRACK_URL||!keys.length) return;
+  var id=anonId(); if(!id) return;
+  var body=JSON.stringify({id:id,events:keys.map(function(k){return {e:k,n:trackQueue[k]};})});
+  trackQueue={};
+  try{
+    if(navigator.sendBeacon && navigator.sendBeacon(TRACK_URL,new Blob([body],{type:'text/plain'}))) return;
+    fetch(TRACK_URL,{method:'POST',body:body,keepalive:true,headers:{'Content-Type':'text/plain'}}).catch(function(){});
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') flushTrack(); });
+
+// ---------- 日期（台北時間） ----------
+function todayStr(){ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'}).format(new Date()); }
+function toDay(s){ var m=/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/.exec((s||'').trim()); return m? Date.UTC(+m[1],+m[2]-1,+m[3])/86400000 : null; }
+function dayToStr(d){ return new Date(d*86400000).toISOString().slice(0,10); }
+function md(d){ var s=dayToStr(d); return (+s.slice(5,7))+'/'+(+s.slice(8,10)); }
+function TODAY(){ return toDay(todayStr()); }
+
+// ---------- 工具 ----------
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function uid(){ return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(function(){t.classList.remove('show');},1800); }
+function copy(text){
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(function(){toast('已複製，貼到 LINE 就好');},fallback);
+  } else fallback();
+  function fallback(){
+    var ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast('已複製，貼到 LINE 就好'); }catch(e){ toast('複製失敗，請手動選取'); }
+    document.body.removeChild(ta);
+  }
+}
+
+// ---------- 節日（國曆固定日＋已確認的農曆年） ----------
+var HOLIDAYS = [
+  {m:1,d:1,name:'元旦',line:'新年快樂！新的一年祝你生意興隆、一切順利'},
+  {m:2,d:14,name:'情人節',line:'情人節快樂～今天記得早點下班陪家人'},
+  {m:4,d:4,name:'兒童節',line:'兒童節快樂～家裡小朋友今天應該很開心吧'},
+  {m:5,d:1,name:'勞動節',line:'勞動節快樂，平常辛苦了，今天好好休息一下'},
+  {m:8,d:8,name:'父親節',line:'父親節快樂！辛苦了'},
+  {m:12,d:25,name:'聖誕節',line:'聖誕快樂～年底了，祝你這一季收得漂亮'},
+  {m:12,d:31,name:'跨年',line:'今年辛苦了，提前祝你新年快樂'}
+];
+var LUNAR_NY = { 2027:'2027-02-06', 2028:'2028-01-26' }; // 農曆過年（大年初一）
+function upcomingHoliday(today){
+  var y=+dayToStr(today).slice(0,4), best=null;
+  [y,y+1].forEach(function(yy){
+    HOLIDAYS.forEach(function(h){
+      var d=Date.UTC(yy,h.m-1,h.d)/86400000, gap=d-today;
+      if(gap>=-1 && gap<=7 && (!best||gap<best.gap)) best={name:h.name,line:h.line,gap:gap};
+    });
+    if(LUNAR_NY[yy]){
+      var d=toDay(LUNAR_NY[yy]), gap=d-today;
+      if(gap>=-3 && gap<=14 && (!best||gap<best.gap)) best={name:'過年',line:'快過年了，先跟你拜個早年，新的一年生意興隆',gap:gap};
+    }
+  });
+  return best;
+}
+
+// ---------- 提醒規則（沿用 followup_mvp/core.js） ----------
+function analyze(){
+  var t=TODAY(), stale=+state.settings.stale||14, due=[], idle=[];
+  state.clients.forEach(function(c){
+    var next=toDay(c.next), last=toDay(c.last), since= last==null? null : t-last;
+    if(next!=null && next<=t) due.push({c:c,overdue:t-next,since:since});
+    else if(next==null && (last==null || since>stale)) idle.push({c:c,since:since});
+  });
+  due.sort(function(a,b){return b.overdue-a.overdue;});
+  idle.sort(function(a,b){return (b.since==null?9999:b.since)-(a.since==null?9999:a.since);});
+  return {due:due,idle:idle};
+}
+function noteHook(note){
+  if(!note) return '';
+  var last=note.split('|').pop().trim().replace(/^\d{1,2}\/\d{1,2}\s*/,'');
+  return last.length>40? last.slice(0,40)+'…' : last;
+}
+function openers(c){
+  var t=TODAY(), me=state.settings.name||'（你的名字）', ind=state.settings.industry;
+  var name=c.contact||c.company, last=toDay(c.last), next=toDay(c.next);
+  var hook= last==null? '' : noteHook(c.note);
+  var since= last==null? null : t-last, stale=+state.settings.stale||14;
+  // 備註是業務自己的筆記，不直接引用進訊息（像「報價單已寄出，等回覆」貼給客戶會很怪），只顯示在卡片上提醒自己
+  var out=[];
+  if(next!=null && next<=t){
+    out.push(name+'好，上次跟你聊的那件事，想跟你確認一下目前進度，方便的時候回我一下～');
+    out.push(name+'好，想跟進一下之前談的事，看看你這邊有沒有需要我補充的資料？');
+    out.push(name+'好，這週有空的話我打給你，花你 5 分鐘就好，哪個時段比較方便？');
+  } else if(last==null){
+    out.push(name+'您好，我是'+me+(ind?'，做'+ind+'的':'')+'，想簡單認識一下，不知道方便聊兩分鐘嗎？');
+    out.push(name+'您好，我是'+me+'，想跟你分享一個跟你這行有關的資訊，方便的話我傳給你看看？');
+  } else if(since>stale){
+    out.push(name+'好，好一陣子沒聯絡了，最近生意還順利嗎？');
+    out.push(name+'好，剛好整理資料想到你，想關心一下近況，有需要幫忙的隨時跟我說。');
+    out.push(name+'好，上次聊完之後一直沒機會再問你，最近狀況怎麼樣？');
+  } else {
+    out.push(name+'好，想到一個可能對你有幫助的資訊，傳給你參考～');
+  }
+  var h=upcomingHoliday(t);
+  if(h) out.unshift(name+'好，'+h.line+'！有空再聊～');
+  if(c.aiOpener) out.unshift(c.aiOpener); // AI 依截圖寫的開場白排第一
+  return out.slice(0,3);
+}
+
+// ---------- 畫面：今天 ----------
+function renderToday(){
+  var el=document.getElementById('tab-today');
+  if(!state.clients.length){
+    el.innerHTML='<div class="card empty">還沒有客戶。<br>到「客戶」新增，或到「設定」載入範例客戶先玩玩看。</div>';
+    return;
+  }
+  var a=analyze(), t=TODAY(), h=upcomingHoliday(t), html='';
+  html+='<div class="sub">'+md(t)+' 台北時間'+(h? '｜'+(h.gap>0? h.gap+' 天後是'+h.name : '今天是'+h.name+'附近') : '')+'</div>';
+  if(!a.due.length && !a.idle.length){
+    el.innerHTML=html+'<div class="card empty">今天沒有需要跟進的客戶，輕鬆一天 👍</div>'; return;
+  }
+  if(a.due.length){ html+='<div class="section-title">今天該聯絡（'+a.due.length+' 位）</div>'; a.due.forEach(function(it){ html+=clientCard(it,'due'); }); }
+  if(a.idle.length){ html+='<div class="section-title">放太久了（'+a.idle.length+' 位）</div>'; a.idle.forEach(function(it){ html+=clientCard(it,'idle'); }); }
+  el.innerHTML=html;
+}
+function clientCard(it,kind){
+  var c=it.c, tag;
+  if(kind==='due') tag= it.overdue>0? '逾期 '+it.overdue+' 天' : '今天到期';
+  else tag= it.since==null? '還沒聯絡過' : it.since+' 天沒聯絡';
+  var hook=noteHook(c.note), hookLabel= c.last? '聊過：' : '備註：';
+  var ops=openers(c).map(function(o,i){
+    return '<div class="opener"><span>'+esc(o)+'</span><button data-copy="'+c.id+'" data-i="'+i+'">複製</button></div>';
+  }).join('');
+  return '<div class="card" id="card-'+c.id+'">'+
+    '<h3>'+esc(c.company)+(c.contact?'｜'+esc(c.contact):'')+'<span class="tag">'+tag+'</span></h3>'+
+    '<div class="sub">'+(c.last? '上次 '+md(toDay(c.last)) : '')+(hook? (c.last?'｜':'')+hookLabel+esc(hook) : '')+(c.phone? '｜'+esc(c.phone):'')+'</div>'+
+    ops+
+    '<div class="row" style="margin-top:10px"><button class="primary" data-done="'+c.id+'">已聯絡</button></div>'+
+    '<div class="done-box hidden" id="done-'+c.id+'">'+
+      '<label>這次聊了什麼（選填，下次會顯示在卡片上提醒你）<input id="dn-'+c.id+'" placeholder="例如：說月底資金比較緊"></label>'+
+      '<label>幾天後再提醒<select id="dd-'+c.id+'"><option value="7">7 天</option><option value="14">14 天</option><option value="30">30 天</option><option value="">先不排</option></select></label>'+
+      '<div class="row" style="margin-top:8px"><button class="primary" data-confirm="'+c.id+'">登記</button><button data-cancel="'+c.id+'">取消</button></div>'+
+    '</div></div>';
+}
+function markDone(id,note,nextDays){
+  var c=find(id); if(!c) return;
+  var t=TODAY();
+  c.last=dayToStr(t);
+  c.next= nextDays? dayToStr(t+(+nextDays)) : '';
+  c.aiOpener=''; // 聯絡過了，舊的 AI 開場白不再適用
+  note=(note||'').trim();
+  if(note){ var stamp=md(t)+' '+note; c.note= c.note? c.note+' | '+stamp : stamp; }
+  track('done');
+  save(); renderAll(); toast('已登記：'+c.company);
+}
+
+// ---------- 畫面：客戶 ----------
+function find(id){ for(var i=0;i<state.clients.length;i++) if(state.clients[i].id===id) return state.clients[i]; return null; }
+function renderClients(){
+  var el=document.getElementById('client-list');
+  if(!state.clients.length){ el.innerHTML='<div class="card empty">還沒有客戶</div>'; return; }
+  el.innerHTML=state.clients.slice().sort(function(a,b){return a.company.localeCompare(b.company,'zh-Hant');}).map(function(c){
+    return '<div class="card"><h3>'+esc(c.company)+(c.contact?'｜'+esc(c.contact):'')+'</h3>'+
+      '<div class="sub">上次聯絡：'+(c.last?esc(c.last):'—')+'｜下次跟進：'+(c.next?esc(c.next):'—')+(c.phone?'｜'+esc(c.phone):'')+'</div>'+
+      (c.note?'<div class="sub">備註：'+esc(c.note)+'</div>':'')+
+      '<div class="row" style="margin-top:8px"><button data-edit="'+c.id+'">編輯</button><button class="danger" data-del="'+c.id+'">刪除</button></div></div>';
+  }).join('');
+}
+function openForm(id){
+  editingId=id||null;
+  var c= id? find(id) : {company:'',contact:'',phone:'',last:'',next:'',note:''};
+  var f=document.getElementById('client-form');
+  f.innerHTML='<h3>'+(id?'編輯客戶':'新增客戶')+'</h3>'+
+    '<div class="grid2">'+
+    '<label>公司／客戶名稱 *<input id="f-company" value="'+esc(c.company)+'"></label>'+
+    '<label>聯絡人<input id="f-contact" value="'+esc(c.contact)+'" placeholder="例如：王經理"></label>'+
+    '<label>電話<input id="f-phone" value="'+esc(c.phone)+'"></label>'+
+    '<label>上次聯絡日<input id="f-last" type="date" value="'+esc(c.last)+'"></label>'+
+    '<label>下次跟進日<input id="f-next" type="date" value="'+esc(c.next)+'"></label>'+
+    '</div>'+
+    '<label>備註（上次聊了什麼）<textarea id="f-note">'+esc(c.note)+'</textarea></label>'+
+    '<div class="row" style="margin-top:10px"><button class="primary" id="f-save">儲存</button><button id="f-cancel">取消</button></div>';
+  f.classList.remove('hidden');
+  document.getElementById('f-company').focus();
+}
+function saveForm(){
+  var g=function(id){return document.getElementById(id).value.trim();};
+  var data={company:g('f-company'),contact:g('f-contact'),phone:g('f-phone'),last:g('f-last'),next:g('f-next'),note:g('f-note')};
+  if(!data.company){ toast('請填公司／客戶名稱'); return; }
+  if(editingId){ var c=find(editingId); for(var k in data) c[k]=data[k]; }
+  else { data.id=uid(); state.clients.push(data); }
+  if(!editingId) track('add_manual');
+  save(); closeForm(); renderAll(); toast('已儲存');
+}
+function closeForm(){ editingId=null; var f=document.getElementById('client-form'); f.classList.add('hidden'); f.innerHTML=''; }
+
+// ---------- CSV 匯入／匯出 ----------
+function parseCSV(text){
+  text=text.replace(/^﻿/,''); var rows=[],row=[],field='',q=false;
+  for(var i=0;i<text.length;i++){
+    var ch=text[i];
+    if(q){ if(ch==='"'){ if(text[i+1]==='"'){field+='"';i++;} else q=false; } else field+=ch; }
+    else if(ch==='"') q=true;
+    else if(ch===','){ row.push(field); field=''; }
+    else if(ch==='\n'||ch==='\r'){ if(ch==='\r'&&text[i+1]==='\n') i++; row.push(field); field=''; rows.push(row); row=[]; }
+    else field+=ch;
+  }
+  if(field!==''||row.length){ row.push(field); rows.push(row); }
+  return rows.filter(function(r){return r.some(function(x){return x.trim()!=='';});});
+}
+var COLS=[['company','公司'],['contact','聯絡人'],['phone','電話'],['last','最後聯絡日'],['next','下次跟進日'],['note','備註']];
+function normDate(s){ var d=toDay(s); return d==null? '' : dayToStr(d); }
+function importCSV(text){
+  var rows=parseCSV(text); if(rows.length<2){ toast('檔案裡沒有資料'); return; }
+  var head=rows[0].map(function(h){return h.trim();});
+  var idx={}; COLS.forEach(function(p){ idx[p[0]]=head.indexOf(p[1]); });
+  if(idx.company<0){ toast('找不到「公司」欄，第一列要有欄位名稱'); return; }
+  var added=0, skipped=0, names={};
+  state.clients.forEach(function(c){ names[c.company]=1; });
+  rows.slice(1).forEach(function(r){
+    var get=function(k){ return idx[k]>=0? (r[idx[k]]||'').trim() : ''; };
+    var company=get('company'); if(!company) return;
+    if(names[company]){ skipped++; return; }
+    state.clients.push({id:uid(),company:company,contact:get('contact'),phone:get('phone'),last:normDate(get('last')),next:normDate(get('next')),note:get('note')});
+    names[company]=1; added++;
+  });
+  if(added) track('import_csv',added);
+  save(); renderAll(); toast('匯入 '+added+' 位'+(skipped?'，'+skipped+' 位名稱重複已略過':''));
+}
+function exportCSV(){
+  var escf=function(f){ f=String(f||''); return /[",\n\r]/.test(f)? '"'+f.replace(/"/g,'""')+'"' : f; };
+  var lines=[COLS.map(function(p){return p[1];}).join(',')].concat(state.clients.map(function(c){ return COLS.map(function(p){return escf(c[p[0]]);}).join(','); }));
+  var blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='客戶備份_'+todayStr()+'.csv';
+  document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},500);
+}
+
+// ---------- 範例資料（全為虛構） ----------
+function loadSample(){
+  var t=TODAY(), d=function(n){return dayToStr(t+n);};
+  var sample=[
+    {company:'範例機械股份有限公司',contact:'王經理',last:d(-12),next:d(-2),note:'報價單已寄出，等回覆'},
+    {company:'示範貿易行',contact:'陳老闆',last:d(-7),next:d(0),note:'下週再問交期'},
+    {company:'樣本食品有限公司',contact:'李小姐',last:d(-35),next:'',note:'聊過合作意願，說年後再看'},
+    {company:'測試包裝企業社',contact:'張先生',last:'',next:'',note:'朋友介紹'},
+    {company:'練習設備行',contact:'吳老闆',last:d(-3),next:d(20),note:'已簽意向書'}
+  ];
+  var names={}; state.clients.forEach(function(c){names[c.company]=1;});
+  sample.forEach(function(s){ if(!names[s.company]){ s.id=uid(); s.phone=''; state.clients.push(s); } });
+  save(); renderAll(); switchTab('today'); toast('已載入 5 位範例客戶（虛構）');
+}
+
+// ---------- 設定 ----------
+function renderSettings(){
+  var s=state.settings;
+  document.getElementById('set-name').value=s.name||'';
+  document.getElementById('set-industry').value=s.industry||'';
+  document.getElementById('set-stale').value=s.stale||14;
+  document.getElementById('set-next').value=s.next||14;
+  document.getElementById('set-ai-url').value=s.aiUrl||'';
+  document.getElementById('set-ai-code').value=s.aiCode||'';
+}
+function saveSettings(){
+  var s=state.settings;
+  s.name=document.getElementById('set-name').value.trim();
+  s.industry=document.getElementById('set-industry').value.trim();
+  s.stale=Math.max(1,Math.min(365,parseInt(document.getElementById('set-stale').value,10)||14));
+  s.next=Math.max(1,Math.min(365,parseInt(document.getElementById('set-next').value,10)||14));
+  save(); renderAll(); toast('設定已儲存');
+}
+function saveAiSettings(){
+  var s=state.settings;
+  s.aiUrl=document.getElementById('set-ai-url').value.trim().replace(/\/+$/,'');
+  s.aiCode=document.getElementById('set-ai-code').value.trim();
+  if(s.aiUrl && !/^https:\/\//.test(s.aiUrl) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(s.aiUrl)){ toast('網址要用 https:// 開頭'); return; }
+  save(); toast(s.aiUrl&&s.aiCode? 'AI 看圖已開啟' : 'AI 看圖已關閉，改用本機辨識');
+}
+
+// ---------- 分頁與事件 ----------
+function switchTab(tab){
+  currentTab=tab;
+  ['today','clients','settings'].forEach(function(t){
+    document.getElementById('tab-'+t).classList.toggle('hidden',t!==tab);
+  });
+  document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on',b.getAttribute('data-tab')===tab); });
+}
+function renderAll(){ renderToday(); renderClients(); renderSettings(); }
+
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b) return;
+  var id;
+  if(b.hasAttribute('data-tab')) switchTab(b.getAttribute('data-tab'));
+  else if((id=b.getAttribute('data-copy'))){ var c=find(id); if(c){ copy(openers(c)[+b.getAttribute('data-i')]); track('copy'); } }
+  else if((id=b.getAttribute('data-done'))){
+    var box=document.getElementById('done-'+id); box.classList.remove('hidden');
+    var sel=document.getElementById('dd-'+id), def=String(state.settings.next||14);
+    if(![].some.call(sel.options,function(o){return o.value===def;})){ var o=document.createElement('option'); o.value=def; o.textContent=def+' 天'; sel.insertBefore(o,sel.firstChild); }
+    sel.value=def;
+  }
+  else if((id=b.getAttribute('data-confirm'))) markDone(id,document.getElementById('dn-'+id).value,document.getElementById('dd-'+id).value);
+  else if((id=b.getAttribute('data-cancel'))) document.getElementById('done-'+id).classList.add('hidden');
+  else if((id=b.getAttribute('data-edit'))) openForm(id);
+  else if((id=b.getAttribute('data-del'))){ var c2=find(id); if(c2 && confirm('確定刪除「'+c2.company+'」？刪了救不回來')){ state.clients=state.clients.filter(function(x){return x.id!==id;}); save(); renderAll(); } }
+  else if(b.id==='btn-add') openForm(null);
+  else if(b.id==='f-save') saveForm();
+  else if(b.id==='f-cancel') closeForm();
+  else if(b.id==='btn-export'){ exportCSV(); track('export'); }
+  else if(b.id==='btn-save-set') saveSettings();
+  else if(b.id==='btn-save-ai') saveAiSettings();
+  else if(b.id==='btn-sample') loadSample();
+  else if(b.id==='btn-clear'){ if(confirm('確定清空全部客戶和設定？建議先匯出備份。')){ state=JSON.parse(JSON.stringify(DEFAULT)); save(); renderAll(); toast('已清空'); } }
+});
+document.getElementById('file-csv').addEventListener('change',function(e){
+  var f=e.target.files[0]; if(!f) return;
+  var r=new FileReader(); r.onload=function(){ importCSV(String(r.result)); e.target.value=''; }; r.readAsText(f,'utf-8');
+});
+
+// ---------- 從截圖新增（文字辨識在本機瀏覽器跑，圖片不上傳） ----------
+var TESS_URL='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+var ocrRows=[];
+function loadTesseract(){
+  if(window.Tesseract) return Promise.resolve();
+  return new Promise(function(res,rej){
+    var s=document.createElement('script'); s.src=TESS_URL;
+    // 鎖定檔案指紋：CDN 上的檔案被人換掉，瀏覽器就拒絕執行
+    s.integrity='sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F'; s.crossOrigin='anonymous';
+    s.onload=res; s.onerror=function(){rej(new Error('辨識工具下載失敗，請確認有連網'));};
+    document.head.appendChild(s);
+  });
+}
+function ocrStatus(html){ var p=document.getElementById('ocr-panel'); p.classList.remove('hidden'); p.innerHTML=html; }
+function cleanText(t){
+  // 中文字之間辨識常多出空白，拿掉
+  // 只拿掉同一行裡的空白，不能吃掉換行（不然上下兩行會黏在一起）
+  return t.replace(/([㐀-鿿＀-￯])[ \t]+(?=[㐀-鿿＀-￯])/g,'$1').replace(/[ \t]+/g,' ');
+}
+var PHONE_RE=/(\+?886[\s-]?9\d{2}[\s-]?\d{3}[\s-]?\d{3}|0\s?9\s?\d(?:[\s-]?\d){7}|\(?0\d{1,2}\)?[\s-]?\d{3,4}[\s-]?\d{4})/;
+function normPhone(p){
+  var d=p.replace(/[^\d+]/g,'').replace(/^\+?886/,'0');
+  if(/^09\d{8}$/.test(d)) return d.slice(0,4)+'-'+d.slice(4,7)+'-'+d.slice(7);
+  return d;
+}
+function isNoise(line){
+  return !line || line.length<2 || /^[\d\s:：\/\-.%]+$/.test(line) ||
+    /^(上午|下午|昨天|今天|星期|已讀|搜尋|聯絡人|通訊錄|全部|我的最愛|最近通話|鍵盤|語音信箱|編輯|新增)/.test(line);
+}
+function parseOcr(text){
+  var lines=cleanText(text).split(/\r?\n/).map(function(l){return l.trim();}).filter(Boolean);
+  var rows=[], used={};
+  lines.forEach(function(line,i){
+    var m=PHONE_RE.exec(line); if(!m) return;
+    var phone=normPhone(m[1]); if(used[phone]) return; used[phone]=1;
+    var name=line.replace(m[1],'').replace(/[|｜:：,，]/g,' ').trim();
+    if(!name || /^(手機|行動|住家|公司|電話|mobile|tel)$/i.test(name)){
+      for(var k=i-1;k>=0 && k>=i-2;k--){ if(!PHONE_RE.test(lines[k]) && !isNoise(lines[k])){ name=lines[k]; break; } }
+    }
+    name=(name||'').replace(/\s*(手機|行動電話|行動|住家|公司電話|電話|mobile|tel)\s*$/i,'').trim();
+    rows.push({on:true,company:name.slice(0,30),phone:phone,note:''});
+  });
+  if(!rows.length){
+    // 沒有電話號碼：多半是 LINE 對話截圖。標題列（「< 99+ 名字」）當客戶名，看起來像句子的行當備註草稿
+    var name='', headerIdx=-1;
+    for(var h=0;h<Math.min(lines.length,4);h++){
+      if(/^[<＜‹〈]/.test(lines[h])){
+        var m2=/[㐀-鿿]{2,6}/.exec(lines[h].replace(/^[<＜‹〈]\s*\d*\+?/,''));
+        if(m2){ name=m2[0]; headerIdx=h; break; }
+      }
+    }
+    var cjk=function(s){ return (s.match(/[㐀-鿿]/g)||[]).length; };
+    var sentences=lines.filter(function(l,i){
+      if(i===headerIdx) return false;
+      var s=l.replace(/(上午|下午)\s*\d{1,2}:\d{2}/g,'').replace(/已讀/g,'').trim();
+      var n=cjk(s); return n>=4 && n/s.replace(/\s/g,'').length>=0.7;
+    }).map(function(l){ return l.replace(/(上午|下午)\s*\d{1,2}:\d{2}/g,'').replace(/已讀/g,'').trim(); });
+    if(!name){ var body=lines.filter(function(l){return !isNoise(l);}); name= body.length? body[0] : ''; }
+    if(name || sentences.length) rows.push({on:true,company:name.slice(0,30),phone:'',note:sentences.join('｜').slice(0,80),chat:true});
+  }
+  return {rows:rows,text:lines.join('\n')};
+}
+// 先直接辨識；信心太低（例如 LINE 有花俏背景）就放大＋黑白化再試一次，取比較好的那次
+function binarize(file){
+  return createImageBitmap(file).then(function(img){
+    var cv=document.createElement('canvas'), k=img.width<1200?2:1;
+    cv.width=img.width*k; cv.height=img.height*k;
+    var g=cv.getContext('2d'); g.drawImage(img,0,0,cv.width,cv.height);
+    var d=g.getImageData(0,0,cv.width,cv.height), p=d.data;
+    for(var i=0;i<p.length;i+=4){ var l=0.299*p[i]+0.587*p[i+1]+0.114*p[i+2], v=l>150?255:0; p[i]=p[i+1]=p[i+2]=v; }
+    g.putImageData(d,0,0); return cv;
+  });
+}
+function recognizeBest(worker,file){
+  return worker.recognize(file).then(function(r1){
+    if(r1.data.confidence>=70) return r1;
+    return binarize(file).then(function(cv){ return worker.recognize(cv); })
+      .then(function(r2){ return r2.data.confidence>r1.data.confidence? r2 : r1; }, function(){ return r1; });
+  });
+}
+// ---------- AI 看圖（正式版） ----------
+function shrinkImage(file){
+  // 長邊縮到 1568（AI 看得清楚又省流量），轉 JPEG
+  return createImageBitmap(file).then(function(img){
+    var k=Math.min(1,1568/Math.max(img.width,img.height));
+    var cv=document.createElement('canvas'); cv.width=Math.round(img.width*k); cv.height=Math.round(img.height*k);
+    var g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,cv.width,cv.height); g.drawImage(img,0,0,cv.width,cv.height);
+    return {media_type:'image/jpeg', data:cv.toDataURL('image/jpeg',0.85).split(',')[1]};
+  });
+}
+function askConsent(){
+  if(state.settings.aiConsent) return true;
+  var ok=confirm('AI 看圖會把截圖傳到 AI 服務（Anthropic）處理，用完不會存在小幫手這邊。\n\n截圖裡如果有身分證、帳號、密碼等敏感資料，請先裁掉。\n\n同意後才會上傳，按「確定」繼續。');
+  if(ok){ state.settings.aiConsent=true; save(); }
+  return ok;
+}
+function handleImagesAI(files){
+  if(files.length>5){ toast('一次最多 5 張'); return; }
+  if(!askConsent()) return;
+  var s=state.settings;
+  ocrStatus('<h3>AI 讀圖中…</h3><p class="sub">大約 10～40 秒，請不要關掉頁面。</p>');
+  Promise.all(files.map(shrinkImage)).then(function(images){
+    return fetch(s.aiUrl+'/extract',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({code:s.aiCode,images:images,myName:s.name||'',industry:s.industry||''})});
+  }).then(function(res){
+    return res.json().catch(function(){return {};}).then(function(j){
+      if(!res.ok) throw new Error(j.error||('AI 服務回應錯誤（'+res.status+'）'));
+      return j;
+    });
+  }).then(function(j){
+    var t=TODAY();
+    ocrRows=(j.contacts||[]).map(function(c){
+      return {on:true,company:c.name,phone:c.phone?normPhone(c.phone):'',note:c.summary||'',opener:c.opener||'',
+        next:dayToStr(t+(c.followup_days||14)),uncertain:!!c.name_uncertain,ai:true};
+    });
+    renderOcr('');
+  }).catch(function(err){
+    var msg=(err&&err.message)||String(err);
+    if(/Failed to fetch|NetworkError|Load failed/i.test(msg)) msg='連不上 AI 服務，請確認網址和網路';
+    ocrStatus('<h3>AI 讀圖失敗</h3><p class="sub">'+esc(msg)+'</p><button data-ocr-close="1">關閉</button>');
+  });
+}
+// ---------- LINE 聊天記錄（.txt）匯入 ----------
+function readText(file){
+  return new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){res(String(r.result));}; r.onerror=rej; r.readAsText(file,'utf-8'); });
+}
+function handleChatFiles(files){
+  if(!window.LineChat){ toast('解析工具沒載入，請重新整理頁面'); return; }
+  var s=state.settings, useAI=!!(s.aiUrl&&s.aiCode);
+  ocrStatus('<h3>讀取聊天記錄中…</h3><p class="sub">'+(useAI?'只會把最近 30 天、遮掉帳密和證號後的對話交給 AI 整理。':'只在你的裝置上讀，不會上傳。')+'</p>');
+  var skipped=[];
+  Promise.all(files.map(readText)).then(function(texts){
+    var items=[];
+    texts.forEach(function(t,i){
+      var p=LineChat.parse(t);
+      if(!p.name || !p.messages.length){ skipped.push(files[i].name+'（看不懂格式）'); return; }
+      if(p.isGroup){ skipped.push(p.name+'（群組先不支援）'); return; }
+      items.push(LineChat.summarize(p,{days:30}));
+    });
+    if(useAI && items.length && !askConsent()) throw new Error('已取消');
+    return Promise.all(items.map(function(it){
+      var base={on:true,company:it.name,phone:'',note:'',opener:'',last:it.lastContact,
+        next: it.lastContact? dayToStr(toDay(it.lastContact)+(+s.next||14)) : '', uncertain:false, ai:useAI, fromTxt:true};
+      if(!useAI) return base;
+      return fetch(s.aiUrl+'/extract',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({code:s.aiCode,myName:s.name||'',industry:s.industry||'',chat:{name:it.name,lastContact:it.lastContact,excerpt:it.excerpt}})})
+      .then(function(res){ return res.json().catch(function(){return {};}).then(function(j){ if(!res.ok) throw new Error(j.error||('AI 服務回應錯誤（'+res.status+'）')); return j; }); })
+      .then(function(j){
+        var c=(j.contacts||[])[0];
+        if(c){ base.note=c.summary||''; base.opener=c.opener||''; base.next=dayToStr(TODAY()+(c.followup_days||14)); }
+        return base;
+      });
+    }));
+  }).then(function(rows){
+    ocrRows=rows;
+    renderOcr('');
+    if(skipped.length) toast('略過：'+skipped.join('、'));
+  }).catch(function(err){
+    var msg=(err&&err.message)||String(err);
+    if(msg==='已取消'){ closeOcr(); return; }
+    if(/Failed to fetch|NetworkError|Load failed/i.test(msg)) msg='連不上 AI 服務，請確認網址和網路';
+    ocrStatus('<h3>讀取失敗</h3><p class="sub">'+esc(msg)+'</p><button data-ocr-close="1">關閉</button>');
+  });
+}
+function handleImages(files){
+  if(!files || !files.length) return;
+  var txt=files.filter(function(f){ return /\.txt$/i.test(f.name) || f.type==='text/plain'; });
+  if(txt.length && !BETA_TXT){
+    files=files.filter(function(f){ return txt.indexOf(f)<0; });
+    toast('目前只支援截圖圖片');
+    if(!files.length) return;
+  } else if(txt.length){
+    if(txt.length<files.length) toast('一次請只選聊天記錄或只選截圖，這次先讀聊天記錄');
+    handleChatFiles(txt); return;
+  }
+  // 只收一般照片格式（不收 SVG 這類可以夾帶程式碼的圖檔）
+  var okImg=files.filter(function(f){ return /^image\/(jpeg|png|webp|gif|bmp)$/.test(f.type); });
+  if(okImg.length<files.length) toast('只支援 JPG、PNG、WebP、GIF 圖片，其他格式已略過');
+  files=okImg; if(!files.length) return;
+  if(state.settings.aiUrl && state.settings.aiCode){ handleImagesAI(files); return; }
+  ocrStatus('<h3>辨識中…</h3><p class="sub" id="ocr-prog">第一次使用要下載辨識工具（約十幾 MB），請稍等。圖片只在你的裝置上辨識，不會上傳。</p>');
+  var all={rows:[],text:''};
+  loadTesseract().then(function(){
+    return Tesseract.createWorker('chi_tra+eng',1,{logger:function(m){
+      var p=document.getElementById('ocr-prog');
+      if(p && m.status) p.textContent=(m.status==='recognizing text'?'辨識文字中':'準備中（'+m.status+'）')+' '+Math.round((m.progress||0)*100)+'%';
+    }});
+  }).then(function(worker){
+    var chain=Promise.resolve();
+    [].forEach.call(files,function(f){
+      chain=chain.then(function(){ return recognizeBest(worker,f); }).then(function(r){
+        var p=parseOcr(r.data.text||''); all.rows=all.rows.concat(p.rows); all.text+=(all.text?'\n—\n':'')+p.text;
+      });
+    });
+    return chain.then(function(){ return worker.terminate(); });
+  }).then(function(){ ocrRows=all.rows; renderOcr(all.text); })
+  .catch(function(err){ ocrStatus('<h3>辨識失敗</h3><p class="sub">'+esc(err&&err.message||err)+'</p><button data-ocr-close="1">關閉</button>'); });
+}
+function renderOcr(text){
+  var names={}; state.clients.forEach(function(c){ names[c.company]=1; if(c.phone) names[normPhone(c.phone)]=1; });
+  var fromTxt=ocrRows.length && ocrRows.every(function(r){return r.fromTxt;});
+  var html= fromTxt? '<h3>讀取結果：請檢查後再加入</h3><p class="sub">打勾的才會加入。'+(ocrRows.some(function(r){return r.ai;})?'重點和開場白是 AI 整理的，送出前請自己看過。':'')+'</p>'
+    : '<h3>辨識結果：請檢查後再加入</h3><p class="sub">辨識不一定準，名字、電話請對過一次。打勾的才會加入。</p>';
+  if(ocrRows.some(function(r){return r.chat;})) html+='<p class="sub" style="color:var(--warn)">LINE 對話截圖（尤其有背景圖的）試用版只能抓到一部分字，名字常會錯一個字，請一定要對過；備註建議自己用一句話改寫。</p>';
+  if(!ocrRows.length) html+='<div class="empty">沒有找到名字或電話，可以看下面的辨識文字，手動新增。</div>';
+  ocrRows.forEach(function(r,i){
+    var dup= names[r.company] || (r.phone && names[r.phone]);
+    html+='<div class="card" style="margin:8px 0"><label style="margin:0;color:var(--ink)"><input type="checkbox" data-ocr-on="'+i+'" '+(r.on&&!dup?'checked':'')+' style="width:auto"> 加入'+(dup?'<span class="tag">已經有了</span>':'')+(r.uncertain?'<span class="tag">名字有不確定的字，請對過</span>':'')+'</label>'+
+      '<div class="grid2"><label>客戶名稱<input data-ocr-f="company" data-i="'+i+'" value="'+esc(r.company)+'"></label>'+
+      '<label>電話<input data-ocr-f="phone" data-i="'+i+'" value="'+esc(r.phone)+'"></label></div>'+
+      '<label>'+(r.ai?'重點（AI 整理）':'備註')+'<input data-ocr-f="note" data-i="'+i+'" value="'+esc(r.note)+'"></label>'+
+      (r.ai||r.fromTxt?'<div class="grid2">'+(r.ai?'<label>建議開場白<input data-ocr-f="opener" data-i="'+i+'" value="'+esc(r.opener)+'"></label>':'<label>最後聯絡日<input type="date" data-ocr-f="last" data-i="'+i+'" value="'+esc(r.last)+'"></label>')+
+        '<label>下次跟進日<input type="date" data-ocr-f="next" data-i="'+i+'" value="'+esc(r.next)+'"></label></div>':'')+
+      '</div>';
+  });
+  if(text) html+='<details style="margin-top:8px"><summary class="sub">看辨識出來的全部文字</summary><textarea readonly style="min-height:140px">'+esc(text)+'</textarea></details>';
+  html+=
+    '<div class="row" style="margin-top:10px"><button class="primary" data-ocr-add="1">加入打勾的客戶</button><button data-ocr-close="1">取消</button></div>';
+  ocrStatus(html);
+  ocrRows.forEach(function(r,i){ var dup=names[r.company]||(r.phone&&names[r.phone]); if(dup) r.on=false; });
+}
+function addOcrRows(){
+  var added=0, names={};
+  state.clients.forEach(function(c){ names[c.company]=1; });
+  ocrRows.forEach(function(r){
+    if(!r.on) return; var name=(r.company||'').trim(); if(!name || names[name]) return;
+    state.clients.push({id:uid(),company:name,contact:'',phone:(r.phone||'').trim(),last:normDate(r.last||''),next:normDate(r.next||''),note:(r.note||'').trim(),aiOpener:(r.opener||'').trim()});
+    names[name]=1; added++;
+  });
+  if(added) track(ocrRows.some(function(r){return r.fromTxt;})?'add_txt':'add_shot',added);
+  save(); closeOcr(); renderAll(); toast('已加入 '+added+' 位客戶');
+}
+function closeOcr(){ ocrRows=[]; var p=document.getElementById('ocr-panel'); p.classList.add('hidden'); p.innerHTML=''; }
+document.getElementById('file-img').addEventListener('change',function(e){ var fs=[].slice.call(e.target.files||[]); e.target.value=''; handleImages(fs); });
+if(BETA_TXT){
+  document.getElementById('lbl-img').textContent='📷 從截圖／聊天記錄新增';
+  document.getElementById('file-img').setAttribute('accept','image/jpeg,image/png,image/webp,image/gif,.txt,text/plain');
+  document.getElementById('txt-hint').classList.remove('hidden');
+}
+track('open');
+document.addEventListener('change',function(e){
+  var t=e.target, i;
+  if(t.hasAttribute('data-ocr-on')){ i=+t.getAttribute('data-ocr-on'); if(ocrRows[i]) ocrRows[i].on=t.checked; }
+});
+document.addEventListener('input',function(e){
+  var t=e.target; if(!t.hasAttribute('data-ocr-f')) return;
+  var r=ocrRows[+t.getAttribute('data-i')]; if(r) r[t.getAttribute('data-ocr-f')]=t.value;
+});
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b) return;
+  if(b.hasAttribute('data-ocr-add')) addOcrRows();
+  else if(b.hasAttribute('data-ocr-close')) closeOcr();
+});
+
+renderAll();
+})();
+</script>
+</body>
+</html>
