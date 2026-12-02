@@ -77,12 +77,12 @@ textarea{min-height:60px}
     <div class="row">
       <button class="primary" id="btn-add">＋新增客戶</button>
       <label class="btn" style="margin:0;color:var(--ink)">匯入 CSV<input type="file" id="file-csv" accept=".csv,text/csv" class="hidden"></label>
+      <button id="btn-template">下載 CSV 範本</button>
       <button id="btn-export">匯出備份</button>
       <label class="btn" style="margin:0;color:var(--ink)"><span id="lbl-img">📷 從截圖新增</span><input type="file" id="file-img" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="hidden"></label>
     </div>
     <div class="sub hidden" id="txt-hint" style="margin-top:6px">（內測）最準的方法：在 LINE 客戶聊天室右上角選單 → 其他設定 → 傳送聊天記錄 → 存到手機，再按上面按鈕選那個 .txt 檔。</div>
-    <div>
-    </div>
+    <div class="sub" style="margin-top:6px">匯入客戶：先「下載 CSV 範本」→ 用 Excel 打開、照欄位填（只有「公司」必填，個人客戶就填姓名）→ 存檔格式保持 CSV → 按「匯入 CSV」。</div>
     <div id="ocr-panel" class="card hidden"></div>
     <div id="client-form" class="card hidden"></div>
     <div id="client-list"></div>
@@ -372,18 +372,42 @@ function parseCSV(text){
 }
 var COLS=[['company','公司'],['contact','聯絡人'],['phone','電話'],['last','最後聯絡日'],['next','下次跟進日'],['note','備註']];
 function normDate(s){ var d=toDay(s); return d==null? '' : dayToStr(d); }
+// 常見的別種欄位名稱也認得
+var ALIAS={company:['公司','客戶','客戶名稱','公司名稱','姓名','名稱'],contact:['聯絡人','窗口'],phone:['電話','手機','手機號碼','聯絡電話'],
+  last:['最後聯絡日','上次聯絡日'],next:['下次跟進日','下次聯絡日'],note:['備註','記事']};
+var TEMPLATE_PREFIX='範例-';
+// Excel 在台灣常把 CSV 存成 Big5：先當 UTF-8 讀，讀不通就改用 Big5
+function decodeCSV(buf){
+  var u=new Uint8Array(buf);
+  if(u[0]===0xFF && u[1]===0xFE) return new TextDecoder('utf-16le').decode(buf);
+  try{ return new TextDecoder('utf-8',{fatal:true}).decode(buf); }catch(e){ return new TextDecoder('big5').decode(buf); }
+}
+// Excel 會把手機開頭的 0 吃掉
+function fixPhone(p){ return /^9\d{8}$/.test(p)? '0'+p : p; }
+function downloadTemplate(){
+  var lines=[COLS.map(function(p){return p[1];}).join(','),
+    TEMPLATE_PREFIX+'大明企業社,王經理,0912-345-678,2026-11-20,2026-12-10,上次詢問報價（這列是示範，匯入時會自動略過）'];
+  var blob=new Blob(['﻿'+lines.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='客戶匯入範本.csv';
+  document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},500);
+}
 function importCSV(text){
   var rows=parseCSV(text); if(rows.length<2){ toast('檔案裡沒有資料'); return; }
-  var head=rows[0].map(function(h){return h.trim();});
-  var idx={}; COLS.forEach(function(p){ idx[p[0]]=head.indexOf(p[1]); });
-  if(idx.company<0){ toast('找不到「公司」欄，第一列要有欄位名稱'); return; }
+  // 欄位用逗號、分號或 Tab 分開都可以
+  if(rows[0].length===1 && /[\t;]/.test(rows[0][0])){
+    var sep=rows[0][0].indexOf('\t')>=0? '\t' : ';';
+    rows=rows.map(function(r){ return r.join(',').split(sep); });
+  }
+  var head=rows[0].map(function(h){return h.replace(/\s|\*|﻿/g,'');});
+  var idx={}; COLS.forEach(function(p){ idx[p[0]]=-1; ALIAS[p[0]].some(function(n){ var i=head.indexOf(n); if(i>=0) idx[p[0]]=i; return i>=0; }); });
+  if(idx.company<0){ alert('匯入不了：第一列找不到「公司」（或「姓名」「客戶名稱」）欄。\n請按「下載 CSV 範本」照範本填。'); return; }
   var added=0, skipped=0, names={};
   state.clients.forEach(function(c){ names[c.company]=1; });
   rows.slice(1).forEach(function(r){
     var get=function(k){ return idx[k]>=0? (r[idx[k]]||'').trim() : ''; };
-    var company=get('company'); if(!company) return;
+    var company=get('company'); if(!company || company.indexOf(TEMPLATE_PREFIX)===0) return;
     if(names[company]){ skipped++; return; }
-    state.clients.push({id:uid(),company:company,contact:get('contact'),phone:get('phone'),last:normDate(get('last')),next:normDate(get('next')),note:get('note')});
+    state.clients.push({id:uid(),company:company,contact:get('contact'),phone:fixPhone(get('phone')),last:normDate(get('last')),next:normDate(get('next')),note:get('note')});
     names[company]=1; added++;
   });
   if(added) track('import_csv',added);
@@ -467,6 +491,7 @@ document.addEventListener('click',function(e){
   else if(b.id==='f-save') saveForm();
   else if(b.id==='f-cancel') closeForm();
   else if(b.id==='btn-export'){ exportCSV(); track('export'); }
+  else if(b.id==='btn-template') downloadTemplate();
   else if(b.id==='btn-save-set') saveSettings();
   else if(b.id==='btn-save-ai') saveAiSettings();
   else if(b.id==='btn-sample') loadSample();
@@ -474,7 +499,7 @@ document.addEventListener('click',function(e){
 });
 document.getElementById('file-csv').addEventListener('change',function(e){
   var f=e.target.files[0]; if(!f) return;
-  var r=new FileReader(); r.onload=function(){ importCSV(String(r.result)); e.target.value=''; }; r.readAsText(f,'utf-8');
+  var r=new FileReader(); r.onload=function(){ importCSV(decodeCSV(r.result)); e.target.value=''; }; r.readAsArrayBuffer(f);
 });
 
 // ---------- 從截圖新增（文字辨識在本機瀏覽器跑，圖片不上傳） ----------
