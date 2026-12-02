@@ -99,7 +99,7 @@ textarea{min-height:60px}
     </div>
     <div class="sub hidden" id="txt-hint" style="margin-top:6px">（內測）LINE 聊天室 → 其他設定 → 傳送聊天記錄，再選那個 .txt。</div>
     <div class="sub" style="margin-top:6px">有 Excel 名單？複製表格，按「貼上匯入」。</div>
-    <div id="inapp-hint" class="card hidden"><div class="sub">要換到手機瀏覽器：先按「匯出備份」複製，開啟後按「貼上匯入」。</div><div class="row" style="margin-top:8px"><a class="btn" href="?openExternalBrowser=1" style="text-decoration:none">用手機瀏覽器開啟</a></div></div>
+    <div id="inapp-hint" class="card hidden"><div class="sub">LINE 裡不能下載檔案。要換到手機瀏覽器：先按「複製備份」，開啟後按「貼上匯入」。</div><div class="row" style="margin-top:8px"><a class="btn" href="?openExternalBrowser=1" style="text-decoration:none">用手機瀏覽器開啟</a></div></div>
     <div id="csv-panel" class="card hidden"></div>
     <div class="legend"><span class="date d-over">逾期／今天</span><span class="date d-near">3 天內</span><span class="date d-far">超過 3 天</span></div>
     <div id="ocr-panel" class="card hidden"></div>
@@ -860,7 +860,12 @@ if(BETA_TXT){
   document.getElementById('txt-hint').classList.remove('hidden');
 }
 if(/\bLine\//i.test(navigator.userAgent)) document.getElementById('inapp-hint').classList.remove('hidden');
-if(IN_APP){ document.getElementById('btn-export').classList.remove('hidden'); document.getElementById('btn-export-set').classList.add('hidden'); }
+if(IN_APP){
+  // 內建瀏覽器下載不了檔案：按鈕名稱改成實際做得到的事，範本下載直接收起來
+  var be=document.getElementById('btn-export'); be.textContent='複製備份'; be.classList.remove('hidden');
+  document.getElementById('btn-export-set').classList.add('hidden');
+  document.getElementById('btn-template').classList.add('hidden');
+}
 track('open');
 document.addEventListener('change',function(e){
   var t=e.target, i;
