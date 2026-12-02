@@ -56,6 +56,20 @@ textarea{min-height:60px}
 .toast.show{opacity:1}
 .note{font-size:13px;color:var(--muted);margin-top:24px}
 .hidden{display:none}
+/* 日期顏色：紅＝逾期／今天到期、橘＝3 天內、藍＝超過 3 天 */
+.date{display:inline-block;padding:0 7px;border-radius:6px;font-weight:700;white-space:nowrap}
+.d-over{background:#fde3e1;color:#b3261e}
+.d-near{background:#ffedc7;color:#8a5200}
+.d-far{background:#e3ecfb;color:#23549f}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .d-over{background:#4a1f1d;color:#ffb4ab}
+  :root:not([data-theme="light"]) .d-near{background:#47340c;color:#ffd48a}
+  :root:not([data-theme="light"]) .d-far{background:#1b2c4a;color:#a9c7ff}
+}
+:root[data-theme="dark"] .d-over{background:#4a1f1d;color:#ffb4ab}
+:root[data-theme="dark"] .d-near{background:#47340c;color:#ffd48a}
+:root[data-theme="dark"] .d-far{background:#1b2c4a;color:#a9c7ff}
+.legend{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0;font-size:12px}
 </style>
 </head>
 <body>
@@ -79,10 +93,14 @@ textarea{min-height:60px}
       <label class="btn" style="margin:0;color:var(--ink)">匯入 CSV<input type="file" id="file-csv" accept=".csv,text/csv" class="hidden"></label>
       <button id="btn-template">下載 CSV 範本</button>
       <button id="btn-export">匯出備份</button>
+      <button id="btn-paste">貼上匯入</button>
       <label class="btn" style="margin:0;color:var(--ink)"><span id="lbl-img">📷 從截圖新增</span><input type="file" id="file-img" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="hidden"></label>
     </div>
     <div class="sub hidden" id="txt-hint" style="margin-top:6px">（內測）最準的方法：在 LINE 客戶聊天室右上角選單 → 其他設定 → 傳送聊天記錄 → 存到手機，再按上面按鈕選那個 .txt 檔。</div>
     <div class="sub" style="margin-top:6px">匯入客戶：先「下載 CSV 範本」→ 用 Excel 打開、照欄位填（只有「公司」必填，個人客戶就填姓名）→ 存檔格式保持 CSV → 按「匯入 CSV」。</div>
+    <div id="inapp-hint" class="card hidden"><div class="sub">你正在用 <b>LINE 內建瀏覽器</b>：不能下載檔案，客戶資料也只存在這裡。想改用手機瀏覽器：①按「匯出備份」複製內容 ②用手機瀏覽器打開這個網頁 ③按「貼上匯入」。</div><div class="row" style="margin-top:8px"><a class="btn" href="?openExternalBrowser=1" style="text-decoration:none">用手機瀏覽器開啟</a></div></div>
+    <div id="csv-panel" class="card hidden"></div>
+    <div class="legend"><span class="date d-over">逾期／今天</span><span class="date d-near">3 天內</span><span class="date d-far">超過 3 天</span></div>
     <div id="ocr-panel" class="card hidden"></div>
     <div id="client-form" class="card hidden"></div>
     <div id="client-list"></div>
@@ -187,16 +205,26 @@ function TODAY(){ return toDay(todayStr()); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function uid(){ return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(function(){t.classList.remove('show');},1800); }
-function copy(text){
+function copy(text,okMsg){
+  okMsg=okMsg||'已複製，貼到 LINE 就好';
   if(navigator.clipboard && window.isSecureContext){
-    navigator.clipboard.writeText(text).then(function(){toast('已複製，貼到 LINE 就好');},fallback);
+    navigator.clipboard.writeText(text).then(function(){toast(okMsg);},fallback);
   } else fallback();
   function fallback(){
     var ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
-    document.body.appendChild(ta); ta.select();
-    try{ document.execCommand('copy'); toast('已複製，貼到 LINE 就好'); }catch(e){ toast('複製失敗，請手動選取'); }
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,ta.value.length);
+    var ok=false; try{ ok=document.execCommand('copy'); }catch(e){}
+    toast(ok? okMsg : '複製失敗，請長按文字手動選取');
     document.body.removeChild(ta);
   }
+}
+// 日期上色：next（下次跟進）逾期或今天＝紅；其他依距離今天 3 天內＝橘、超過 3 天＝藍
+function dateChip(s,kind,short){
+  var d=toDay(s); if(d==null) return '—';
+  var diff=d-TODAY(), cls, rel= diff===0? '今天' : (diff>0? diff+' 天後' : (-diff)+' 天前');
+  if(kind==='next' && diff<=0){ cls='d-over'; if(diff<0) rel='逾期 '+(-diff)+' 天'; }
+  else cls= Math.abs(diff)<=3? 'd-near' : 'd-far';
+  return '<span class="date '+cls+'">'+(short? md(d) : dayToStr(d))+'（'+rel+'）</span>';
 }
 
 // ---------- 節日（國曆固定日＋已確認的農曆年） ----------
@@ -295,7 +323,8 @@ function clientCard(it,kind){
   }).join('');
   return '<div class="card" id="card-'+c.id+'">'+
     '<h3>'+esc(c.company)+(c.contact?'｜'+esc(c.contact):'')+'<span class="tag">'+tag+'</span></h3>'+
-    '<div class="sub">'+(c.last? '上次 '+md(toDay(c.last)) : '')+(hook? (c.last?'｜':'')+hookLabel+esc(hook) : '')+(c.phone? '｜'+esc(c.phone):'')+'</div>'+
+    (c.last||c.next? '<div class="sub" style="margin-top:4px">'+(c.last? '上次 '+dateChip(c.last,'last',true)+' ' : '')+(c.next? '下次 '+dateChip(c.next,'next',true) : '')+'</div>' : '')+
+    '<div class="sub">'+[hook? hookLabel+esc(hook) : '', c.phone? esc(c.phone):''].filter(Boolean).join('｜')+'</div>'+
     ops+
     '<div class="row" style="margin-top:10px"><button class="primary" data-done="'+c.id+'">已聯絡</button></div>'+
     '<div class="done-box hidden" id="done-'+c.id+'">'+
@@ -323,7 +352,9 @@ function renderClients(){
   if(!state.clients.length){ el.innerHTML='<div class="card empty">還沒有客戶</div>'; return; }
   el.innerHTML=state.clients.slice().sort(function(a,b){return a.company.localeCompare(b.company,'zh-Hant');}).map(function(c){
     return '<div class="card"><h3>'+esc(c.company)+(c.contact?'｜'+esc(c.contact):'')+'</h3>'+
-      '<div class="sub">上次聯絡：'+(c.last?esc(c.last):'—')+'｜下次跟進：'+(c.next?esc(c.next):'—')+(c.phone?'｜'+esc(c.phone):'')+'</div>'+
+      '<div class="sub" style="margin-top:4px">上次聯絡：'+dateChip(c.last,'last')+'</div>'+
+      '<div class="sub" style="margin-top:4px">下次跟進：'+dateChip(c.next,'next')+'</div>'+
+      (c.phone?'<div class="sub">'+esc(c.phone)+'</div>':'')+
       (c.note?'<div class="sub">備註：'+esc(c.note)+'</div>':'')+
       '<div class="row" style="margin-top:8px"><button data-edit="'+c.id+'">編輯</button><button class="danger" data-del="'+c.id+'">刪除</button></div></div>';
   }).join('');
@@ -384,15 +415,33 @@ function decodeCSV(buf){
 }
 // Excel 會把手機開頭的 0 吃掉
 function fixPhone(p){ return /^9\d{8}$/.test(p)? '0'+p : p; }
+// LINE／FB／IG 內建瀏覽器擋檔案下載，改成顯示文字讓人複製
+var IN_APP=/\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent);
+function saveFile(name,text){
+  if(IN_APP){ showCsvOut(name,text); return; }
+  var blob=new Blob(['﻿'+text],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},500);
+}
+function csvPanel(html){ var p=document.getElementById('csv-panel'); p.innerHTML=html; p.classList.remove('hidden'); p.scrollIntoView({block:'nearest'}); }
+function closeCsvPanel(){ var p=document.getElementById('csv-panel'); p.classList.add('hidden'); p.innerHTML=''; }
+function showCsvOut(name,text){
+  csvPanel('<h3>'+esc(name.replace(/\.csv$/,''))+'</h3><p class="sub">這個瀏覽器不能下載檔案。按「複製全部」，再貼到記事本、LINE 的 Keep 筆記或 Google 試算表存起來。</p>'+
+    '<textarea id="csv-out" readonly style="min-height:140px">'+esc(text)+'</textarea>'+
+    '<div class="row" style="margin-top:8px"><button class="primary" data-csv="copy">複製全部</button><button data-csv="close">關閉</button></div>');
+}
+function showPaste(){
+  csvPanel('<h3>貼上匯入</h3><p class="sub">把之前複製的備份整段貼進來；也可以在 Excel 把表格選起來複製，直接貼上。第一行要有欄位名稱（至少要有「公司」或「姓名」），日期要含年份（例如 2026/12/10）。名稱重複的客戶會略過。</p>'+
+    '<textarea id="csv-in" style="min-height:140px" placeholder="公司,聯絡人,電話,最後聯絡日,下次跟進日,備註"></textarea>'+
+    '<div class="row" style="margin-top:8px"><button class="primary" data-csv="import">匯入</button><button data-csv="close">取消</button></div>');
+}
 function downloadTemplate(){
   var lines=[COLS.map(function(p){return p[1];}).join(','),
     TEMPLATE_PREFIX+'大明企業社,王經理,0912-345-678,2026-11-20,2026-12-10,上次詢問報價（這列是示範，匯入時會自動略過）'];
-  var blob=new Blob(['﻿'+lines.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'});
-  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='客戶匯入範本.csv';
-  document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},500);
+  saveFile('客戶匯入範本.csv',lines.join('\r\n')+'\r\n');
 }
 function importCSV(text){
-  var rows=parseCSV(text); if(rows.length<2){ toast('檔案裡沒有資料'); return; }
+  var rows=parseCSV(text); if(rows.length<2){ toast('沒有資料可以匯入'); return false; }
   // 欄位用逗號、分號或 Tab 分開都可以
   if(rows[0].length===1 && /[\t;]/.test(rows[0][0])){
     var sep=rows[0][0].indexOf('\t')>=0? '\t' : ';';
@@ -400,7 +449,7 @@ function importCSV(text){
   }
   var head=rows[0].map(function(h){return h.replace(/\s|\*|﻿/g,'');});
   var idx={}; COLS.forEach(function(p){ idx[p[0]]=-1; ALIAS[p[0]].some(function(n){ var i=head.indexOf(n); if(i>=0) idx[p[0]]=i; return i>=0; }); });
-  if(idx.company<0){ alert('匯入不了：第一列找不到「公司」（或「姓名」「客戶名稱」）欄。\n請按「下載 CSV 範本」照範本填。'); return; }
+  if(idx.company<0){ alert('匯入不了：第一列找不到「公司」（或「姓名」「客戶名稱」）欄。\n請按「下載 CSV 範本」照範本填。'); return false; }
   var added=0, skipped=0, names={};
   state.clients.forEach(function(c){ names[c.company]=1; });
   rows.slice(1).forEach(function(r){
@@ -412,13 +461,12 @@ function importCSV(text){
   });
   if(added) track('import_csv',added);
   save(); renderAll(); toast('匯入 '+added+' 位'+(skipped?'，'+skipped+' 位名稱重複已略過':''));
+  return true;
 }
 function exportCSV(){
   var escf=function(f){ f=String(f||''); return /[",\n\r]/.test(f)? '"'+f.replace(/"/g,'""')+'"' : f; };
   var lines=[COLS.map(function(p){return p[1];}).join(',')].concat(state.clients.map(function(c){ return COLS.map(function(p){return escf(c[p[0]]);}).join(','); }));
-  var blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
-  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='客戶備份_'+todayStr()+'.csv';
-  document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},500);
+  saveFile('客戶備份_'+todayStr()+'.csv',lines.join('\r\n'));
 }
 
 // ---------- 範例資料（全為虛構） ----------
@@ -492,6 +540,10 @@ document.addEventListener('click',function(e){
   else if(b.id==='f-cancel') closeForm();
   else if(b.id==='btn-export'){ exportCSV(); track('export'); }
   else if(b.id==='btn-template') downloadTemplate();
+  else if(b.id==='btn-paste') showPaste();
+  else if(b.getAttribute('data-csv')==='copy') copy(document.getElementById('csv-out').value,'已複製全部');
+  else if(b.getAttribute('data-csv')==='import'){ if(importCSV(document.getElementById('csv-in').value.trim())) closeCsvPanel(); }
+  else if(b.getAttribute('data-csv')==='close') closeCsvPanel();
   else if(b.id==='btn-save-set') saveSettings();
   else if(b.id==='btn-save-ai') saveAiSettings();
   else if(b.id==='btn-sample') loadSample();
@@ -741,6 +793,7 @@ if(BETA_TXT){
   document.getElementById('file-img').setAttribute('accept','image/jpeg,image/png,image/webp,image/gif,.txt,text/plain');
   document.getElementById('txt-hint').classList.remove('hidden');
 }
+if(/\bLine\//i.test(navigator.userAgent)) document.getElementById('inapp-hint').classList.remove('hidden');
 track('open');
 document.addEventListener('change',function(e){
   var t=e.target, i;
