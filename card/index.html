@@ -1,50 +1,110 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><title>Justin｜AI Wellness TW 店家短影片與客群分析</title>
-<meta name="description" content="每月新短片、一頁客群分析。嘉義 Justin。">
-<meta property="og:title" content="Justin｜AI Wellness TW"><meta property="og:description" content="每月新短片、一頁客群分析"><meta property="og:type" content="website"><meta property="og:url" content="https://aiwellnesstw.github.io/card/"><meta property="og:image" content="https://aiwellnesstw.github.io/card/og.png">
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><title>嘉義店家行銷｜3D 吉祥物短影音、Google 地圖整理｜AI Wellness TW</title>
+<meta name="claude:search" content="幫在地店家做行銷的一頁式介紹網站。可以看 3D 故事短片、店家吉祥物、節慶海報、Google 地圖、LINE 對話和每月報告的示範畫面，也列出服務項目和聯絡方式。畫面是黃底、紅白遮雨棚和背著咖啡杯的蝸牛。也可以叫作品集或數位名片。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
-<style>
+<meta name="description" content="幫嘉義、雲林、台南的餐廳、咖啡店、理髮店做行銷：專屬 3D 吉祥物短影音、節慶海報、Google 地圖整理、客群分析。店家不用拍片，也不用露臉。">
+<link rel="canonical" href="https://aiwellnesstw.github.io/card/"><meta name="theme-color" content="#c9252c">
+<meta property="og:type" content="website"><meta property="og:locale" content="zh_TW"><meta property="og:site_name" content="AI Wellness TW"><meta property="og:title" content="嘉義店家行銷｜3D 吉祥物短影音、Google 地圖整理｜AI Wellness TW"><meta property="og:description" content="幫嘉義、雲林、台南的餐廳、咖啡店、理髮店做行銷：專屬 3D 吉祥物短影音、節慶海報、Google 地圖整理、客群分析。店家不用拍片，也不用露臉。"><meta property="og:url" content="https://aiwellnesstw.github.io/card/"><meta property="og:image" content="https://aiwellnesstw.github.io/card/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="head.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="mascot-wave.webp" as="image">
+<style>@font-face{font-family:H;src:url(head.woff2) format("woff2");font-weight:900;font-display:swap}
+
+:root{--y:#ffc730;--r:#c9252c;--i:#231815;--g:#5c5148}
 *{box-sizing:border-box;min-width:0;margin:0}
-body{color-scheme:light;background:#fff;color:#231815;font:500 17px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
-a{color:inherit}img,video{display:block;max-width:100%}
-.in{max-width:720px;margin:auto;padding-inline:20px}
-.top{background:#ffc730;border-bottom:14px solid #c9252c}
+html{scroll-behavior:smooth}
+body{color-scheme:light;background:#fff;color:var(--i);font:400 17px/1.7 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}img,video{display:block;max-width:100%;height:auto}ul,ol{list-style:none;padding:0}
+.in{max-width:1080px;margin:auto;padding-inline:20px}
+h1,h2,h3,h4,summary,.btn,.get p,.tel,.faces b,.poster,.post b,.menu .hd,.steps li::before{font-family:H,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+h1{font-weight:900;font-size:clamp(38px,11vw,68px);line-height:1.22}
+h2{font-weight:900;font-size:clamp(30px,7.6vw,44px);line-height:1.28}
+h3{font-weight:900;font-size:22px;line-height:1.4}
+section{padding-block:clamp(44px,7vw,76px)}
+.lead{max-width:34em;margin-top:10px}.small{font-size:14px;color:var(--g)}.more{display:inline-flex;min-height:44px;align-items:center;font-weight:700;text-underline-offset:5px}
+.sv li a{text-underline-offset:5px}
+nav{background:#fff;border-bottom:1px solid #e6ded3}nav .in{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px}nav a{text-decoration:none;font-weight:700;display:inline-flex;min-height:44px;align-items:center}
+.hero{background:var(--y);padding-block:34px 40px}.hero h1{font-size:clamp(32px,8.6vw,52px)}.hero .in{display:grid;gap:22px}.pic{max-width:420px;width:100%}.pic .box img{width:100%}.txt h2{font-size:clamp(25px,6.4vw,34px)}.txt{display:grid;gap:34px;max-width:760px}.txt ul{margin-top:10px;display:grid;gap:10px}.txt li{padding-left:22px;position:relative}.txt li::before{content:"";position:absolute;left:0;top:.65em;width:9px;height:9px;background:var(--r);border-radius:50%}.txt p{margin-top:8px}.oth{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:14px}
+.y{background:var(--y)}.red{background:var(--r);color:#fff}
+a:focus-visible,video:focus-visible,summary:focus-visible{outline:3px solid var(--i);outline-offset:3px}
 .awn{display:block;width:100%;height:62px}
-.top .in{display:grid;grid-template-columns:minmax(0,1fr);padding-top:26px}
-h1{font-weight:900;font-size:clamp(36px,10.6vw,56px);line-height:1.25}
-.me{width:min(300px,76%);justify-self:end;margin-top:-26px}
-.who{padding-block:26px 34px}.who h2{font-size:34px;line-height:1.2}.who h2 small{font-size:20px;font-weight:700;margin-left:10px}
-.brand{font-weight:700;color:#b51d24}
-.btn{overflow-wrap:anywhere;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;padding:8px 20px;margin-top:12px;border-radius:10px;font-weight:900;font-size:19px;text-decoration:none;border:2px solid #231815}
-.tel{background:#c9252c;border-color:#c9252c;color:#fff}
-a:focus-visible,video:focus-visible{outline:3px solid #231815;outline-offset:3px}
-h2{font-weight:900;font-size:30px;line-height:1.3}h3{font-weight:900;font-size:22px;line-height:1.4}
-.work{background:#ffc730;padding-block:38px 46px}.work article{margin-top:34px;display:flex;flex-direction:column;gap:14px}.work article>div:last-child{order:-1}.work h3{font-size:25px;margin:2px 0 4px}
-.pic{border-radius:12px;width:100%;max-width:340px;margin-inline:auto;background:#231815}
-.gain{font-weight:900;color:#a3161e;font-size:18px}.note{margin-top:6px;font-size:14px;color:#5c5148}
-.go{display:inline-flex;align-items:center;min-height:44px;font-weight:900;text-underline-offset:5px;margin-right:20px}
-.chat{width:100%;background:#8cabd8;border-radius:12px;padding:18px 14px;max-width:340px;margin-inline:auto;display:grid;gap:10px;font-size:16px;line-height:1.55}
-.chat p{padding:9px 13px;border-radius:16px;max-width:84%;background:#fff;justify-self:start}.chat .me2{background:#9be37f;justify-self:end}
-h3 small{font-size:15px;font-weight:700;color:#5c5148;white-space:nowrap}
-.start{padding-block:38px 42px}.start ol{list-style:none;padding:0;counter-reset:n}.start li{counter-increment:n;position:relative;padding:22px 0 0 58px}.start li::before{content:counter(n);position:absolute;left:0;top:22px;width:40px;height:40px;border-radius:50%;background:#c9252c;color:#fff;font-weight:900;font-size:21px;line-height:40px;text-align:center}
-.end{background:#c9252c;color:#fff;padding-block:36px 44px}.end h2{margin-bottom:8px}.end a{display:block;margin:12px 0;font-weight:900;font-size:28px;text-decoration:none}
-@media(min-width:620px){.work article{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:center}.top .in{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:end}.top h1{padding-bottom:70px;font-size:48px}.me{width:100%;margin-top:0}}
+.top img,.faces img,.poster img{-webkit-mask:linear-gradient(90deg,#0000,#000 9% 93%,#0000),linear-gradient(#000 84%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 9% 93%,#0000),linear-gradient(#000 84%,#0000);mask-composite:intersect}
+.top{background:var(--y);border-bottom:16px solid var(--r);overflow:hidden}
+.top .in{padding-top:24px}.top p{font-size:18px;margin-top:14px;max-width:25em}
+.top img{width:min(560px,112%);max-width:none;margin:-4px -6% -26px auto}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:6px 24px;border-radius:10px;font-weight:900;font-size:18px;text-decoration:none;border:2px solid var(--i);background:#fff}
+.btn.p{background:var(--r);border-color:var(--r);color:#fff}
+.get{display:grid;gap:22px 40px;margin-top:26px}.get li{border-top:3px solid var(--i);padding-top:12px}.get p{color:var(--r);font-weight:900;font-size:18px}
+.films{display:grid;grid-template-columns:1fr 1fr;gap:26px 14px;margin-top:26px}
+.films a{text-decoration:none}.films .big{grid-column:1/-1}.films img{width:100%;border-radius:12px;aspect-ratio:9/15;object-fit:cover}.films .big img{aspect-ratio:9/9.6;object-position:50% 30%}
+.films h3{margin-top:10px;font-size:19px}.films p{font-size:15px;line-height:1.55}
+.cast{margin-top:40px}.cast ul{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:14px 0 10px}.cast img{width:100%;aspect-ratio:3/5;object-fit:cover}.cast li:first-child img{border-radius:12px 0 0 12px}.cast li:last-child img{border-radius:0 12px 12px 0}
+.demo{columns:310px;column-gap:28px;margin-top:28px}
+.demo>figure{break-inside:avoid;padding-bottom:36px}.demo figcaption{margin-top:12px}.demo figcaption p{font-size:16px;line-height:1.6}
+.box{border-radius:14px;overflow:hidden;background:#fff}
+.faces{overflow:hidden;display:grid;grid-template-columns:1fr 1fr;position:relative}.faces div:nth-of-type(1){grid-column:1/-1;background:#f7dfb4}.faces div:nth-of-type(2){background:#f0a99a}.faces div:nth-of-type(3){background:#b9d3e0}.faces div:nth-of-type(1){padding-top:64px}.faces b{z-index:1;position:absolute;left:18px;top:12px;font-weight:900;font-size:30px;line-height:1.2}.faces b small{display:block;font-size:14px;font-weight:700}
+.poster{background:var(--r);color:#fff;aspect-ratio:4/5.8;position:relative;padding:26px 24px}.poster b{font-weight:900;font-size:clamp(38px,11vw,46px);line-height:1.22;color:#ffe3a0;display:block}.poster img{position:absolute;width:106%;max-width:none;right:-8%;bottom:30px}.poster span{position:absolute;inset:auto 0 0;background:var(--y);color:var(--i);padding:10px 24px;font-weight:900;display:flex;justify-content:space-between}
+.post header,.map .b,.menu .b{padding:12px 16px}.post header{display:flex;gap:10px;align-items:center;font-weight:900;line-height:1.3}.post header small{display:block;font-weight:500;font-size:13px;color:var(--g)}
+.av{width:42px;height:42px;border-radius:50%;background:var(--y) url(mascot-open.webp) 14% 16%/185%;flex:none}
+.post p{padding:0 16px 12px;font-size:16px}.post .im{position:relative}.post .im b{position:absolute;left:16px;bottom:14px;color:#fff;font-weight:900;font-size:27px;line-height:1.3;text-shadow:0 1px 12px #0009}
+.map .ph{display:grid;grid-template-columns:2fr 1fr;gap:3px}.map .ph img{width:100%;height:100%;object-fit:cover}.map .ph img:first-child{grid-row:span 2;aspect-ratio:1/1.02}.map h4{font-size:21px;font-weight:900}.map dl{display:grid;grid-template-columns:4.6em 1fr;font-size:15px;gap:3px 6px;margin-top:6px}.map dt{color:var(--g)}
+.chat{background:#8cabd8;padding:16px 14px;display:grid;gap:10px;font-size:16px;line-height:1.5}.chat p{padding:9px 13px;border-radius:16px;max-width:80%;background:#9be37f;justify-self:end}.chat div{display:flex;gap:8px}.chat div p{background:#fff}.chat .av{width:36px;height:36px}
+.menu{border:8px solid var(--i);border-radius:28px}.menu .hd{background:var(--r);color:#fff;padding:14px 16px;font-weight:900;font-size:20px;text-align:center}.menu li{display:flex;gap:12px;align-items:center;padding:9px 14px;border-bottom:1px solid #e6ded3;font-weight:700}.menu li img{width:58px!important;height:58px!important;flex:none;object-fit:cover;border-radius:10px}.menu li span{margin-left:auto;font-weight:900}
+.rep{padding:18px}.rep h4{font-size:20px;font-weight:900;line-height:1.4}.rep .bar{display:grid;grid-template-columns:6.3em 1fr;font-size:14px;align-items:center;margin-top:7px}.rep i{display:block;background:#d9cbb8;height:26px;border-radius:0 5px 5px 0;font-style:normal;font-weight:900;padding-left:8px;line-height:26px}.rep .hot i{background:var(--r);color:#fff}.rep p{margin-top:12px;font-size:16px}
+.sv{display:grid;gap:36px;margin-top:26px}.sv h3{font-size:24px}.sv li{padding:12px 0;border-bottom:1px solid #d9cec0}.sv li b{display:block;font-weight:900;font-size:18px}.sv li span{font-size:16px;color:var(--g)}
+.tag{font-size:14px;font-weight:700;color:var(--r);margin-left:6px;white-space:nowrap}
+.steps{counter-reset:n;display:grid;gap:22px;margin-top:24px}.steps li{counter-increment:n;position:relative;padding-left:58px}.steps li::before{content:counter(n);position:absolute;left:0;top:0;width:42px;height:42px;border-radius:50%;background:var(--r);color:#fff;font-weight:900;font-size:21px;line-height:42px;text-align:center}
+details{border-top:1px solid #d9cec0;max-width:760px}details:last-of-type{border-bottom:1px solid #d9cec0}summary{font-weight:900;font-size:18px;padding:14px 0;cursor:pointer}details p{padding-bottom:16px}
+.end{padding-bottom:0;overflow:hidden}.end .in{display:grid;gap:6px}.end .tel{font-weight:900;font-size:clamp(36px,10.5vw,56px);line-height:1.3;text-decoration:none}.end .me{width:min(330px,82%);justify-self:end;margin-top:6px}.end .ig{display:inline-flex;min-height:44px;align-items:center;font-weight:900}
+@media(min-width:760px){.hero .in{grid-template-columns:1.2fr 1fr;align-items:center;gap:48px}.top .in{display:grid;grid-template-columns:1fr 1.05fr;align-items:end}.top .tx{padding-bottom:64px}.top img{width:112%;margin:0 -12% -30px 0}.get{grid-template-columns:1fr 1fr}.films{grid-template-columns:repeat(4,1fr)}.films .big{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;align-items:center}.films .big img{aspect-ratio:5/4.4;object-position:50% 60%}.films .big h3{font-size:28px}.films .big p{font-size:17px}.cast ul{max-width:760px}.sv{grid-template-columns:1.3fr 1fr;gap:56px}.steps{grid-template-columns:repeat(3,1fr)}.end .in{grid-template-columns:1.3fr 1fr;align-items:end}.end .tx{padding-bottom:64px}.end .me{width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style></head><body>
-<header class="top"><svg class="awn" id="awn" aria-hidden="true"></svg><div class="in"><h1>您顧店裡<br>網路上的客人<br>我幫您顧</h1><img class="me" src="me.png" alt="Justin 的插畫，笑著揮手"></div></header>
+<header class="top"><svg class="awn" id="awn" aria-hidden="true"></svg><div class="in"><div class="tx"><h1>您顧店裡<br>網路上的客人<br>我幫您顧</h1><p>給您的店一隻自己的 3D 吉祥物，每個月用短影音演一段店裡的故事。您不用拍片，也不用露臉。</p><div class="go"><a class="btn p" href="#show">看作品</a><a class="btn" href="#talk">聊聊您的店</a></div></div><img src="mascot-wave.webp" width="760" height="661" fetchpriority="high" alt="背著紅色咖啡杯的 3D 蝸牛吉祥物，笑著看向您"></div></header>
 <main>
-<section class="who in"><h2>Justin<small>翁仲昱</small></h2><p class="brand">AI Wellness TW，在嘉義</p>
-<a class="btn tel" href="tel:+886984123626"><span>打電話</span><span>0984-123-626</span></a>
-<a class="btn" href="https://www.instagram.com/ai.wellness.tw/"><span>看更多短片</span><span>@ai.wellness.tw</span></a></section>
-<section class="work"><div class="in"><h2>您的店會得到什麼</h2>
-<article><img class="pic" src="ama.jpg" alt="短片裡的 3D 動畫阿嬤"><div><h3>每月固定的新短片</h3><p>可以放 FB、IG 和 Google 地圖。</p><p class="gain">附近還不認識您的人，先看到您的店</p><a class="go" href="https://youtube.com/shorts/jxrBpDd-rZw">看一支短片</a></div></article>
-<article><video class="pic" id="cafe" controls playsinline preload="none" poster="cafe.jpg" width="720" height="1280" style="height:auto" src="cafe.mp4" aria-label="咖啡店示範影片"></video><div><h3>一頁客群分析</h3><p>看懂誰會來、哪個時段還有空位。</p><p class="gain">行銷的錢花在對的客人身上</p><p class="note">示範影片，拍給下午跑客戶的業務看</p></div></article>
-<article><div class="chat"><p class="me2">週六下午 4 個人有位子嗎？</p><p>我先幫您記下來：週六下午，4 位。請問大概幾點到，怎麼稱呼您呢？</p><p class="me2">好停車嗎？</p><p>門口不能停，走路 2 分鐘的地方有停車場。</p></div><div><h3>全天候的 LINE 小幫手 <small>測試中</small></h3><p>營業時間、菜單和訂位問題，先幫您回答。</p><p class="gain">少漏接客人，店員也少接電話</p><p class="note">示範對話</p></div></article></div></section>
-<section class="start in"><h2>怎麼開始</h2><ol>
-<li><h3>先聊聊您的店</h3><p>我們先看過附近的環境，帶著想法去找您聊。</p></li>
-<li><h3>小額試做兩支短片</h3><p>先花小錢試試看，合不合適您自己判斷。</p></li>
-<li><h3>覺得有效，再每月合作</h3><p>每月一份報告，看哪支短片有人看、客人都問什麼，再決定下一支拍什麼。</p></li></ol></section>
+<section><div class="in"><h2>您的店會得到什麼</h2><ul class="get">
+<li><h3>每月固定的故事短片</h3><p>附近還不認識您的人 先看到您的店</p></li>
+<li><h3>一隻客人記得住的吉祥物</h3><p>短片 海報 菜單 LINE 都認得出是您</p></li>
+<li><h3>節慶海報和貼文</h3><p>過年 情人節 母親節 不用自己趕圖</p></li>
+<li><h3>每月一頁報告</h3><p>知道客人在問什麼 錢花在對的地方</p></li></ul></div></section>
+<section class="y" id="show"><div class="in"><h2>先看幾段故事</h2><p class="lead">這些短影音都是我們自己做的。有人會笑，有人會想到家裡的長輩。</p>
+<div class="films">
+<a class="big" href="https://youtube.com/shorts/jxrBpDd-rZw"><img src="story-block.webp" width="800" height="852" alt="3D 動畫一家四口站在窗前，窗外放煙火"><div><h3>阿嬤封鎖你</h3><p>孫子傳了一張蓮花圖，阿嬤說那是給老人家看的。跨年夜的家庭故事。</p></div></a>
+<a href="https://www.instagram.com/ai.wellness.tw/"><img src="story-bug.webp" width="400" height="711" loading="lazy" alt="3D 動畫小男孩拿著鍬形蟲圖鑑"><h3>阿嬤的鍬形蟲</h3><p>孫子想養鍬形蟲，阿嬤說家裡就有。</p></a>
+<a href="https://youtube.com/shorts/6FVvkNyp-xc"><img src="story-no.webp" width="400" height="711" loading="lazy" alt="3D 動畫阿嬤手上掛著好幾個紅色提圈"><h3>阿嬤不聽</h3><p>知道妳對，還是不聽。</p></a>
+<a href="https://www.instagram.com/ai.wellness.tw/"><img src="story-soup.webp" width="400" height="711" loading="lazy" alt="3D 動畫阿嬤在孟婆的攤位前煩惱"><h3>阿嬤不肯喝孟婆湯</h3><p>因為孫子連泡麵都煮不熟。</p></a>
+<a href="https://www.instagram.com/ai.wellness.tw/"><img src="story-queue.webp" width="400" height="711" loading="lazy" alt="3D 動畫客服人員戴著耳機"><h3>您前面還有 1 位</h3><p>工地老闆打電話收款的一天。</p></a></div>
+<div class="cast"><h3>同一家人 每一集都認得出來</h3><ul><li><img src="cast-1.webp" width="227" height="440" loading="lazy" alt="阿嬤的角色設計"></li><li><img src="cast-2.webp" width="227" height="440" loading="lazy" alt="孫子的角色設計"></li><li><img src="cast-3.webp" width="227" height="440" loading="lazy" alt="媽媽的角色設計"></li><li><img src="cast-4.webp" width="227" height="440" loading="lazy" alt="阿公的角色設計"></li></ul><p>您的店也會有自己的角色，別家不會用到同一隻。</p><a class="more" href="short-video.html">看吉祥物短影音怎麼做</a></div></div></section>
+<section style="background:#f3ece2"><div class="in"><h2>如果您開的是咖啡店</h2><p class="lead">我們想了一家叫「不急咖啡」的店，從吉祥物到每月報告做一遍給您看。</p><p class="small">示範用的虛構店家，價格和數字都是範例。</p>
+<div class="demo">
+<figure><div class="box faces"><b>小不急<small>不急咖啡的吉祥物</small></b><div><img src="mascot-open.webp" width="760" height="661" loading="lazy" alt="蝸牛吉祥物小不急，殼是一個紅色咖啡杯"></div><div><img src="mascot-wave.webp" width="760" height="661" loading="lazy" alt="小不急開心的表情"></div><div><img src="mascot-sleepy.webp" width="760" height="661" loading="lazy" alt="小不急閉眼休息的表情"></div></div><figcaption><h3>店裡自己的吉祥物</h3><p>走得慢，杯子裡的咖啡一滴都沒灑。店名想說的事，牠一出場就說完了。</p></figcaption></figure>
+<figure><div class="box poster"><b>年還沒過完<br>先坐下來<br>喝一杯</b><img src="mascot-cny.webp" width="760" height="661" loading="lazy" alt="小不急旁邊放著紅包和橘子"><span>初三照常營業<em style="font-style:normal">不急咖啡</em></span></div><figcaption><h3>節慶海報</h3><p>檔期快到了，海報已經在您手上。貼門口、發 LINE 都可以。</p></figcaption></figure>
+<figure><video class="box" controls playsinline preload="none" poster="cafe.webp" width="720" height="1280" style="height:auto;width:100%;background:#231815" src="cafe.mp4" aria-label="不急咖啡短片"></video><figcaption><h3>拍給對的人看</h3><p>這支拍給下午在外面跑客戶、想找地方坐一下的人。</p></figcaption></figure>
+<figure><div class="box chat"><p>週六下午 4 個人有位子嗎？</p><div><span class="av"></span><p>我先幫您記下來：週六下午，4 位。請問大概幾點到，怎麼稱呼您呢？</p></div><p>有沒有燕麥奶？</p><div><span class="av"></span><p>這個我手上沒有資料，不想亂回您。我請店長來回答。</p></div></div><figcaption><h3>LINE 小幫手<span class="tag">測試中</span></h3><p>您在忙的時候先幫您回，不確定的就轉給您。</p></figcaption></figure>
+<figure><div class="box map"><div class="ph"><img src="room.webp" loading="lazy" alt="咖啡店店內座位"><img src="latte.webp" loading="lazy" alt="熱拿鐵"><img src="ice.webp" loading="lazy" alt="冰拿鐵"></div><div class="b"><h4>不急咖啡</h4><dl><dt>營業時間</dt><dd>11:00 到 19:00 週三公休</dd><dt>價格</dt><dd>熱拿鐵 80 元 冰拿鐵 90 元</dd><dt>停車</dt><dd>走路 2 分鐘有停車場</dd><dt>插座</dt><dd>靠牆的位子都有</dd></dl></div></div><figcaption><h3>Google 地圖整理</h3><p>客人出門前想知道的，一次看得到，不用再打電話問。</p></figcaption></figure>
+<figure><div class="box rep"><h4>這個月 86 個問題<br>快一半在下午一點到三點</h4><div class="bar"><span>11 到 13 點</span><i style="width:44%">18</i></div><div class="bar hot"><span>13 到 15 點</span><i style="width:100%">41</i></div><div class="bar"><span>15 到 17 點</span><i style="width:41%">17</i></div><div class="bar"><span>17 到 19 點</span><i style="width:24%">10</i></div><p>停車被問了 11 次。下個月拍一支「車停哪裡」，少接一些電話。</p></div><figcaption><h3>每月一頁報告</h3><p>客人問什麼、什麼時候問，直接變成下一支短片的題目。</p></figcaption></figure>
+<figure><div class="box post"><header><span class="av"></span><div>不急咖啡<small>平日下午</small></div></header><p>在外面跑了一天，找個地方坐一下。熱拿鐵點了才做，喝完剛好出發。</p><div class="im"><img src="room.webp" width="900" height="600" loading="lazy" alt="咖啡店店內"><b>離下一個約<br>還有五十分鐘</b></div></div><figcaption><h3>FB 和 IG 貼文</h3><p>短片的故事改寫成貼文，圖和文字都寫好。</p></figcaption></figure>
+<figure><div class="box menu"><div class="hd">不急咖啡 菜單</div><ul><li><img src="latte.webp" loading="lazy" alt="">熱拿鐵<span>80</span></li><li><img src="ice.webp" loading="lazy" alt="">冰拿鐵<span>90</span></li></ul><p class="b small">掃桌上的 QR Code 就能打開，換價格不用重印。</p></div><figcaption><h3>手機菜單</h3><p>客人用自己的手機看，漲價或賣完，改一次就好。</p></figcaption></figure>
+</div></div></section>
+<section><div class="in"><h2>店家行銷 我們幫得上忙</h2><p class="lead">嘉義、雲林、台南的餐廳、咖啡店、理髮店，都可以從其中一項開始。</p><div class="sv"><div><h3>現在可以做</h3><ul>
+<li><b><a href="short-video.html">3D 吉祥物和故事短片</a></b><span>角色、劇本、配音、字幕都做好給您</span></li>
+<li><b><a href="poster-post.html">節慶海報和社群貼文</a></b><span>FB、IG 一起排好，也可以幫您發</span></li>
+<li><b><a href="google-map.html">Google 地圖整理</a></b><span>補齊照片、時間、價格，幫您擬評論回覆</span></li>
+<li><b><a href="customer-analysis.html">客群分析和每月報告</a></b><span>附近是誰、什麼時候來、下個月推什麼</span></li>
+<li><b><a href="website-menu.html">一頁式網站和手機菜單</a></b><span>像這一頁，手機打開就看得懂</span></li></ul></div>
+<div><h3>還在準備</h3><ul>
+<li><b><a href="line-ai.html">LINE 小幫手</a><span class="tag">測試中</span></b><span>營業時間、菜單、訂位問題先幫您回</span></li>
+<li><b>吉祥物 LINE 貼圖</b><span>客人聊天時也用得到您的角色</span></li>
+<li><b>LINE 集點卡</b><span>熟客少帶一張卡，也更常回來</span></li>
+<li><b>廣告投放</b><span>把反應好的短片推給更多附近的人</span></li>
+<li><b>老闆的手機行銷課</b><span>想自己做的老闆，一步一步帶著做</span></li></ul></div></div></div></section>
+<section class="y"><div class="in"><h2>怎麼開始</h2><ol class="steps"><li><h3>先聊聊您的店</h3><p>我們先看過附近的環境，帶著想法去找您聊。</p></li><li><h3>小額試做</h3><p>先花小錢試試看，合不合適您自己判斷。</p></li><li><h3>覺得有效 再每月合作</h3><p>每月看報告，再決定下一支拍什麼。</p></li></ol></div></section>
+<section><div class="in"><h2 style="margin-bottom:20px">老闆常問的事</h2>
+<details open><summary>我需要自己拍片嗎</summary><p>不用。故事用 3D 角色來演，您給我們店裡的基本資料就可以開始。</p></details>
+<details><summary>什麼店適合</summary><p>餐廳、咖啡店、理髮店這類做附近客人生意的店。我們在嘉義，主要服務雲林、嘉義、台南。</p></details>
+<details><summary>會保證來客數嗎</summary><p>不會。我們負責把內容做好，每月把數字攤開來看，再一起決定下個月怎麼做。</p></details>
+<details><summary>我的帳號要交給你們嗎</summary><p>不用給密碼。要我們幫忙發文的話，用 FB 和 Google 本身的授權功能，您隨時可以收回。</p></details></div></section>
 </main>
-<footer class="end"><div class="in"><h2>想聊聊您的店</h2><p>不用先準備資料，打個電話就可以。不合適我也會直說。</p><a href="tel:+886984123626">0984-123-626</a></div></footer>
-<script>{const s=document.getElementById('awn');const draw=()=>{const w=s.clientWidth,n=Math.max(7,Math.round(w/56)|1),k=w/n;let o='';for(let i=0;i<n;i++){const x=i*k,r=k/2;o+=`<path d="M${x} 0h${k+.5}v40a${r} 21 0 0 1-${k} 0z" fill="${i%2?'#fff':'#c9252c'}"/><path d="M${x} 40a${r} 21 0 0 0 ${k} 0v-5a${r} 21 0 0 1-${k} 0z" fill="${i%2?'#e4dcd2':'#9c161d'}"/>`}s.innerHTML=o};const ro=new ResizeObserver(draw);ro.observe(s);draw()}</script>
+<footer class="red" id="talk"><section class="end"><div class="in"><div class="tx"><h2>想聊聊您的店</h2><p>不用先準備資料，打個電話就可以。不合適我也會直說。</p><a class="tel" href="tel:+886984123626">0984-123-626</a><p>Justin 翁仲昱，AI Wellness TW，嘉義</p><a class="ig" href="https://www.instagram.com/ai.wellness.tw/">IG 看更多短片</a></div><img class="me" src="me.webp" width="400" height="372" loading="lazy" alt="Justin 的插畫，笑著揮手"></div></section></footer><script>{const s=document.getElementById('awn');const draw=()=>{const w=s.clientWidth,n=Math.max(7,Math.round(w/56)|1),k=w/n;let o='';for(let i=0;i<n;i++){const x=i*k,r=k/2;o+=`<path d="M${x} 0h${k+.5}v40a${r} 21 0 0 1-${k} 0z" fill="${i%2?'#fff':'#c9252c'}"/><path d="M${x} 40a${r} 21 0 0 0 ${k} 0v-5a${r} 21 0 0 1-${k} 0z" fill="${i%2?'#e4dcd2':'#9c161d'}"/>`}s.innerHTML=o};const ro=new ResizeObserver(draw);ro.observe(s);draw()}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"ProfessionalService","@id":"https://aiwellnesstw.github.io/card/#org","name":"AI Wellness TW","url":"https://aiwellnesstw.github.io/card/","image":"https://aiwellnesstw.github.io/card/og.png","telephone":"+886-984-123-626","description":"在嘉義，幫雲林、嘉義、台南的餐廳、咖啡店、理髮店做 3D 吉祥物、短影音、節慶海報、Google 商家整理和客群分析。","areaServed":[{"@type":"City","name":"嘉義市"},{"@type":"City","name":"台南市"},{"@type":"AdministrativeArea","name":"嘉義縣"},{"@type":"AdministrativeArea","name":"雲林縣"}],"address":{"@type":"PostalAddress","addressRegion":"嘉義","addressCountry":"TW"},"founder":{"@type":"Person","name":"Justin 翁仲昱"},"sameAs":["https://www.instagram.com/ai.wellness.tw/","https://www.threads.com/@ai.wellness.tw"]},{"@type":"WebSite","name":"AI Wellness TW","url":"https://aiwellnesstw.github.io/card/","inLanguage":"zh-Hant-TW"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"我需要自己拍片嗎","acceptedAnswer":{"@type":"Answer","text":"不用。故事用 3D 角色來演，您給我們店裡的基本資料就可以開始。"}},{"@type":"Question","name":"什麼店適合","acceptedAnswer":{"@type":"Answer","text":"餐廳、咖啡店、理髮店這類做附近客人生意的店。我們在嘉義，主要服務雲林、嘉義、台南。"}},{"@type":"Question","name":"會保證來客數嗎","acceptedAnswer":{"@type":"Answer","text":"不會。我們負責把內容做好，每月把數字攤開來看，再一起決定下個月怎麼做。"}},{"@type":"Question","name":"我的帳號要交給你們嗎","acceptedAnswer":{"@type":"Answer","text":"不用給密碼。要我們幫忙發文的話，用 FB 和 Google 本身的授權功能，您隨時可以收回。"}}]}]}</script>
 </body></html>
